@@ -432,55 +432,49 @@ const fn letter_position(index: usize, count: usize) -> Position {
     }
 }
 
-/// Expand single-unit duplicates (`Dd`, `Cr`, medial `H`/`Hx`) on `shape_detailed` output
-/// (mirrors `mongol-norm` expansion rules; see [`matches_chain_prefix`]).
+/// Match the final stem letter's `var_expanded` units against `target_units`, returning the
+/// canonical expanded written units attributed to this letter (aligned with [`Shaper::shape_detailed`]).
 ///
-/// 展开 `shape_detailed` 单个 token 的同形单元（`Dd`/`Cr`/词中 `H`/`Hx`），与 `mongol-norm` 保持一致。
-fn expand_token_written(raw: &[WrittenUnit], pos: Position) -> Vec<WrittenUnit> {
-    let mut out = Vec::with_capacity(raw.len() + 1);
-    for &u in raw {
-        match (u, pos) {
-            (WrittenUnit::Dd, _) => out.extend_from_slice(&[WrittenUnit::O, WrittenUnit::A]),
-            (WrittenUnit::Cr, _) => out.extend_from_slice(&[WrittenUnit::O, WrittenUnit::O]),
-            (WrittenUnit::H, Position::Medi) => {
-                out.extend_from_slice(&[WrittenUnit::A, WrittenUnit::A]);
-            }
-            (WrittenUnit::Hx, Position::Medi) => {
-                out.extend_from_slice(&[WrittenUnit::N, WrittenUnit::N]);
-            }
-            _ => out.push(u),
-        }
-    }
-    out
-}
-
-/// Check whether `raw_units` in a sub-chain matches `target_units` after UTN #57 duplicate
-/// unification via [`Shaper::canonical_units`].
+/// Normally `cur_units == target_units` directly (`E1–E7`, `E9` are pre-expanded in
+/// `utn57_pinning_variants`). The only cross-letter expansion in `mongol-norm` (`E8`:
+/// `<bowed> + Aa:fina -> <bowed> + A + Aa`) is verified via [`Shaper::canonical_units`] so
+/// bowed-unit membership is never duplicated here.
 ///
-/// 检查子链的 `raw_units` 经 [`Shaper::canonical_units`] 统一同形异码后是否与 `target_units` 完全一致。
-fn matches_chain_units(
+/// 匹配词干末位字母的展开单元并返回该字母在 [`Shaper::shape_detailed`] 中对应的规范书写单元：
+/// 常规情况（`E1–E7`、`E9` 已在变体表中预展开）直接做切片相等校验；唯一的跨字母展开规则 `E8`
+/// （`<bowed> + Aa:fina -> <bowed> + A + Aa`）委托 [`Shaper::canonical_units`] 判定，避免重复维护弓形辅音表。
+fn match_final_variant(
     shaper: &Shaper,
-    raw_units: &[WrittenUnit],
+    cur_units: &[WrittenUnit],
+    prev_len: usize,
+    var_expanded: &'static [WrittenUnit],
     target_units: &[WrittenUnit],
-) -> bool {
-    raw_units == target_units || shaper.canonical_units(raw_units) == target_units
+) -> Option<&'static [WrittenUnit]> {
+    if cur_units == target_units {
+        return Some(var_expanded);
+    }
+    if prev_len > 0
+        && var_expanded == [WrittenUnit::Aa]
+        && target_units.get(prev_len..) == Some(&[WrittenUnit::A, WrittenUnit::Aa][..])
+        && shaper.canonical_units(cur_units) == target_units
+    {
+        return Some(&[WrittenUnit::A, WrittenUnit::Aa]);
+    }
+    None
 }
 
-/// Check whether `cur_units` can still extend to `target_units` (leaving the last unit unconstrained
-/// for tail contractions like `O + Aa -> B2:fina`).
+/// Check whether `cur_units` (emitted by non-final stem letters) matches a strict prefix of
+/// `target_units`.
 ///
-/// 校验 `cur_units` 是否可能继续拼出 `target_units`（末尾留 1 位给 `O + Aa -> B2:fina` 等链尾合并）。
+/// Since `mongol-norm >= 0.5` unifies duplicates strictly by 1 → 2 expansion (`E1–E9`) and never
+/// contracts units in `shape` / `canonical_units`, units emitted by earlier letters are never
+/// altered or merged by later letters, so exact strict-prefix matching is both sound and complete.
 ///
-/// Note: Assumes `mongol-norm` only does 2-to-1 tail contractions (same coupling as
-/// [`expand_token_written`]); revisit once upstream settles its split/merge API
-/// (`orca_session_id:antigravity_91a3c774_964c_4042_9243_63750066dd96`).
-///
-/// 注：当前假设 `mongol-norm` 仅做链尾二合一合并（与 [`expand_token_written`] 同源耦合）；
-/// 待上游定稿拆解/合并接口或新增词中/多元合并时替换。
+/// 校验非末位字母已生成的 `cur_units` 是否为 `target_units` 的严格前缀：
+/// `mongol-norm >= 0.5` 在塑形阶段仅做 1 → 2 纯展开（`E1–E9`）而不做合并，前序字母产出的单元不会被后续字母修改或合并，
+/// 因此直接做严格前缀匹配既完备又无须耦合上游合并规则。
 fn matches_chain_prefix(cur_units: &[WrittenUnit], target_units: &[WrittenUnit]) -> bool {
-    let target_len = target_units.len();
-    let check_len = cur_units.len().min(target_len.saturating_sub(1));
-    cur_units.len() <= target_len && cur_units[..check_len] == target_units[..check_len]
+    cur_units.len() < target_units.len() && target_units.starts_with(cur_units)
 }
 
 /// Internal per-letter state during path enumeration and FVS minimization.
@@ -570,17 +564,25 @@ impl<'a> PathEnumerator<'a> {
             let prev_len = self.cur_units.len();
             self.cur_units.extend_from_slice(var.expanded_written);
 
-            let matched = if is_last {
-                matches_chain_units(self.shaper, &self.cur_units, self.stem_units)
+            let matched_written = if is_last {
+                match_final_variant(
+                    self.shaper,
+                    &self.cur_units,
+                    prev_len,
+                    var.expanded_written,
+                    self.stem_units,
+                )
+            } else if matches_chain_prefix(&self.cur_units, self.stem_units) {
+                Some(var.expanded_written)
             } else {
-                matches_chain_prefix(&self.cur_units, self.stem_units)
+                None
             };
 
-            if matched {
+            if let Some(expanded_written) = matched_written {
                 self.cur_slots.push(LetterSlot {
                     letter,
                     position,
-                    expanded_written: var.expanded_written,
+                    expanded_written,
                     pin_fvs: var.fvs,
                     kept_fvs: None,
                 });
@@ -648,7 +650,7 @@ fn matches_path_shape(
         let Some(&exp) = expected_expanded.get(idx) else {
             return false;
         };
-        if expand_token_written(&tok.written, tok.position).as_slice() != exp {
+        if tok.written.as_slice() != exp {
             return false;
         }
         idx += 1;

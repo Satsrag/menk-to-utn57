@@ -52,22 +52,51 @@ FVS_TO_EXPR = {
 }
 
 
+def unit_position_in_slot(index: int, count: int, slot: str) -> str:
+    """Compute a unit's effective chain position inside a single-letter `units` slice at `slot`.
+    计算单个字母的 `units` 序列在位置 `slot` 下，第 `index` 个单元所处的连写链位置。
+    """
+    if slot == "isol":
+        if count == 1:
+            return "isol"
+        if index == 0:
+            return "init"
+        return "fina" if index + 1 == count else "medi"
+    if slot == "init":
+        return "init" if index == 0 else "medi"
+    if slot == "fina":
+        return "fina" if index + 1 == count else "medi"
+    return "medi"
+
+
 def expand_written_units(units: list[str], slot: str) -> list[str]:
-    """Expand single-unit duplicates (`Dd`, `Cr`, medial `H`/`Hx`) just as `mongol_norm::Shaper::shape` does.
-    按 `mongol_norm::Shaper::shape` 的规则展开单单元同形异码（`Dd`、`Cr`、词中 `H`/`Hx`）。
+    """Expand context-free duplicate encodings (`E1–E7`, `E9`) just as `mongol_norm::Shaper::shape`
+    / `Shaper::shape_detailed` does (`E8` `<bowed> + Aa:fina -> <bowed> + A + Aa` depends on the
+    preceding letter and is handled during word resolution).
+    按 `mongol_norm::Shaper::shape` / `Shaper::shape_detailed` 的规则展开无前文依赖的同形异码
+    （`E1–E7`、`E9`；依赖前接字母的 `E8` `<bowed> + Aa:fina` 在整词求解阶段处理）。
     """
     expanded: list[str] = []
-    for unit in units:
+    count = len(units)
+    for idx, unit in enumerate(units):
+        unit_pos = unit_position_in_slot(idx, count, slot)
         if unit == "Dd":
             expanded.extend(["O", "A"])
-        elif unit == "H" and slot == "medi":
+        elif unit == "H" and unit_pos == "medi":
             expanded.extend(["A", "A"])
-        elif unit == "Hx" and slot == "medi":
+        elif unit == "Hx" and unit_pos == "medi":
             expanded.extend(["N", "N"])
         elif unit == "Cr":
             expanded.extend(["O", "O"])
+        elif unit == "G" and unit_pos == "fina":
+            expanded.extend(["I", "Aa"])
+        elif unit == "B2":
+            expanded.extend(["O", "Aa"])
         else:
             expanded.append(unit)
+    # E9: standalone A:isol -> A + Aa
+    if slot == "isol" and expanded == ["A"]:
+        return ["A", "Aa"]
     return expanded
 
 
@@ -439,8 +468,8 @@ def generate() -> None:
         "    /// Raw UTN #57 written units (`MNG.json`).",
         "    /// 原始 UTN #57 书写单元序列（对应 `MNG.json`）。",
         "    pub written: &'static [WrittenUnit],",
-        "    /// Written units with single-unit duplicates (`Dd`, `Cr`, medial `H`/`Hx`) expanded to match [`mongol_norm::Shaper::shape`].",
-        "    /// 展开单单元同形异码（`Dd`、`Cr`、词中 `H`/`Hx`）后的书写单元序列，与 [`mongol_norm::Shaper::shape`] 对齐。",
+        "    /// Written units with context-free duplicate encodings (`E1–E7`, `E9`) expanded to match [`mongol_norm::Shaper::shape`] / [`mongol_norm::Shaper::shape_detailed`].",
+        "    /// 展开无前文依赖的同形异码（`E1–E7`、`E9`）后的书写单元序列，与 [`mongol_norm::Shaper::shape`] / [`mongol_norm::Shaper::shape_detailed`] 对齐。",
         "    pub expanded_written: &'static [WrittenUnit],",
         "    /// Whether this variant is the context-free default at this position.",
         "    /// 是否为该位置下的无上下文默认变体。",
