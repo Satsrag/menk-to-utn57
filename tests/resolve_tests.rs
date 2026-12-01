@@ -20,12 +20,8 @@ fn unicodes(solutions: &[Solution]) -> Vec<&str> {
 
 #[test]
 fn utn57_variant_table_matches_mongol_norm_shaper() {
-    // Verify all 35 letters (`U+1820..=U+1842`) and 216 variants match `mongol_norm::Shaper` verbatim:
-    // - `var.written` matches `Shaper::trace().written_by_token` (raw UTN #57 written units)
-    // - `var.expanded_written` matches `Shaper::shape_detailed().written` (canonical E1–E7/E9 expanded units)
-    // 校验全部 35 个蒙古文 Unicode 字母（`U+1820..=U+1842`）及 216 条变体与 `mongol_norm::Shaper` 完全一致：
-    // - `var.written` 对齐 `Shaper::trace().written_by_token`（原始 UTN #57 书写单元）
-    // - `var.expanded_written` 对齐 `Shaper::shape_detailed().written`（展开 E1–E7/E9 后的规范书写单元）
+    // Verify all 35 letters (`U+1820..=U+1842`) and 216 raw variants match `mongol_norm::Shaper::trace` verbatim.
+    // 校验全部 35 个蒙古文 Unicode 字母（`U+1820..=U+1842`）及 216 条原始变体与 `mongol_norm::Shaper::trace` 完全一致。
     let shaper = Shaper::new(Locale::Mng);
     let mut total_variants = 0usize;
 
@@ -70,12 +66,6 @@ fn utn57_variant_table_matches_mongol_norm_shaper() {
                     assert_eq!(
                         trace.written_by_token[tok_idx], var.written,
                         "raw written mismatch for U+{cp:04X} {pos:?} {:?}",
-                        var.fvs
-                    );
-                    let details = shaper.shape_detailed(&sample).unwrap();
-                    assert_eq!(
-                        details[tok_idx].written, var.expanded_written,
-                        "expanded written mismatch for U+{cp:04X} {pos:?} {:?}",
                         var.fvs
                     );
                 }
@@ -133,31 +123,31 @@ fn resolves_unique_zero_fvs_and_fvs_words() {
                 ResolvedLetter {
                     letter: 'ᠪ',
                     position: Position::Init,
-                    written: &[WrittenUnit::B],
+                    written: vec![WrittenUnit::B],
                     fvs: None,
                 },
                 ResolvedLetter {
                     letter: 'ᠠ',
                     position: Position::Medi,
-                    written: &[WrittenUnit::A],
+                    written: vec![WrittenUnit::A],
                     fvs: None,
                 },
                 ResolvedLetter {
                     letter: 'ᠢ',
                     position: Position::Medi,
-                    written: &[WrittenUnit::I, WrittenUnit::I],
+                    written: vec![WrittenUnit::I, WrittenUnit::I],
                     fvs: None,
                 },
                 ResolvedLetter {
                     letter: 'ᠨ',
                     position: Position::Fina,
-                    written: &[WrittenUnit::N],
+                    written: vec![WrittenUnit::N],
                     fvs: None,
                 },
                 ResolvedLetter {
                     letter: 'ᠠ',
                     position: Position::Isol,
-                    written: &[WrittenUnit::Aa],
+                    written: vec![WrittenUnit::Aa],
                     fvs: None,
                 },
             ],
@@ -263,25 +253,25 @@ fn enumerates_all_matching_solutions_without_zero_fvs_pruning() {
                     ResolvedLetter {
                         letter: 'ᠨ',
                         position: Position::Init,
-                        written: &[WrittenUnit::N],
+                        written: vec![WrittenUnit::N],
                         fvs: None,
                     },
                     ResolvedLetter {
                         letter: 'ᠠ',
                         position: Position::Medi,
-                        written: &[WrittenUnit::A],
+                        written: vec![WrittenUnit::A],
                         fvs: None,
                     },
                     ResolvedLetter {
                         letter: 'ᠠ',
                         position: Position::Medi,
-                        written: &[WrittenUnit::A, WrittenUnit::A],
+                        written: vec![WrittenUnit::A, WrittenUnit::A],
                         fvs: Some(Fvs::Fvs1),
                     },
                     ResolvedLetter {
                         letter: 'ᠯ',
                         position: Position::Fina,
-                        written: &[WrittenUnit::L],
+                        written: vec![WrittenUnit::L],
                         fvs: None,
                     },
                 ],
@@ -294,25 +284,25 @@ fn enumerates_all_matching_solutions_without_zero_fvs_pruning() {
                     ResolvedLetter {
                         letter: 'ᠨ',
                         position: Position::Init,
-                        written: &[WrittenUnit::N],
+                        written: vec![WrittenUnit::N],
                         fvs: None,
                     },
                     ResolvedLetter {
                         letter: 'ᠠ',
                         position: Position::Medi,
-                        written: &[WrittenUnit::A, WrittenUnit::A],
+                        written: vec![WrittenUnit::A, WrittenUnit::A],
                         fvs: Some(Fvs::Fvs1),
                     },
                     ResolvedLetter {
                         letter: 'ᠠ',
                         position: Position::Medi,
-                        written: &[WrittenUnit::A],
+                        written: vec![WrittenUnit::A],
                         fvs: None,
                     },
                     ResolvedLetter {
                         letter: 'ᠯ',
                         position: Position::Fina,
-                        written: &[WrittenUnit::L],
+                        written: vec![WrittenUnit::L],
                         fvs: None,
                     },
                 ],

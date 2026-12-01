@@ -52,54 +52,6 @@ FVS_TO_EXPR = {
 }
 
 
-def unit_position_in_slot(index: int, count: int, slot: str) -> str:
-    """Compute a unit's effective chain position inside a single-letter `units` slice at `slot`.
-    计算单个字母的 `units` 序列在位置 `slot` 下，第 `index` 个单元所处的连写链位置。
-    """
-    if slot == "isol":
-        if count == 1:
-            return "isol"
-        if index == 0:
-            return "init"
-        return "fina" if index + 1 == count else "medi"
-    if slot == "init":
-        return "init" if index == 0 else "medi"
-    if slot == "fina":
-        return "fina" if index + 1 == count else "medi"
-    return "medi"
-
-
-def expand_written_units(units: list[str], slot: str) -> list[str]:
-    """Expand context-free duplicate encodings (`E1–E7`, `E9`) just as `mongol_norm::Shaper::shape`
-    / `Shaper::shape_detailed` does (`E8` `<bowed> + Aa:fina -> <bowed> + A + Aa` depends on the
-    preceding letter and is handled during word resolution).
-    按 `mongol_norm::Shaper::shape` / `Shaper::shape_detailed` 的规则展开无前文依赖的同形异码
-    （`E1–E7`、`E9`；依赖前接字母的 `E8` `<bowed> + Aa:fina` 在整词求解阶段处理）。
-    """
-    expanded: list[str] = []
-    count = len(units)
-    for idx, unit in enumerate(units):
-        unit_pos = unit_position_in_slot(idx, count, slot)
-        if unit == "Dd":
-            expanded.extend(["O", "A"])
-        elif unit == "H" and unit_pos == "medi":
-            expanded.extend(["A", "A"])
-        elif unit == "Hx" and unit_pos == "medi":
-            expanded.extend(["N", "N"])
-        elif unit == "Cr":
-            expanded.extend(["O", "O"])
-        elif unit == "G" and unit_pos == "fina":
-            expanded.extend(["I", "Aa"])
-        elif unit == "B2":
-            expanded.extend(["O", "Aa"])
-        else:
-            expanded.append(unit)
-    # E9: standalone A:isol -> A + Aa
-    if slot == "isol" and expanded == ["A"]:
-        return ["A", "Aa"]
-    return expanded
-
-
 def format_char_predicate(
     fn_name: str,
     doc_en: str,
@@ -468,9 +420,6 @@ def generate() -> None:
         "    /// Raw UTN #57 written units (`MNG.json`).",
         "    /// 原始 UTN #57 书写单元序列（对应 `MNG.json`）。",
         "    pub written: &'static [WrittenUnit],",
-        "    /// Written units with context-free duplicate encodings (`E1–E7`, `E9`) expanded to match [`mongol_norm::Shaper::shape`] / [`mongol_norm::Shaper::shape_detailed`].",
-        "    /// 展开无前文依赖的同形异码（`E1–E7`、`E9`）后的书写单元序列，与 [`mongol_norm::Shaper::shape`] / [`mongol_norm::Shaper::shape_detailed`] 对齐。",
-        "    pub expanded_written: &'static [WrittenUnit],",
         "    /// Whether this variant is the context-free default at this position.",
         "    /// 是否为该位置下的无上下文默认变体。",
         "    pub default: bool,",
@@ -478,7 +427,7 @@ def generate() -> None:
         "",
     ]
 
-    def fmt_variant(item: dict[str, object], slot: str) -> str:
+    def fmt_variant(item: dict[str, object]) -> str:
         fvs_val = item["fvs"]
         if fvs_val not in FVS_TO_EXPR:
             raise ValueError(f"Invalid FVS value: {fvs_val}")
@@ -486,13 +435,11 @@ def generate() -> None:
         for u in raw_units:
             if u not in ALL_UTN57_UNITS:
                 raise ValueError(f"Unknown WrittenUnit '{u}' in utn57_letter_variants.json")
-        exp_units = expand_written_units(raw_units, slot)
         raw_expr = ", ".join(f"WrittenUnit::{u}" for u in raw_units)
-        exp_expr = ", ".join(f"WrittenUnit::{u}" for u in exp_units)
         def_expr = "true" if item["default"] else "false"
         return (
             f"LetterVariant {{ fvs: {FVS_TO_EXPR[fvs_val]}, "  # type: ignore[index]
-            f"written: &[{raw_expr}], expanded_written: &[{exp_expr}], default: {def_expr} }}"
+            f"written: &[{raw_expr}], default: {def_expr} }}"
         )
 
     var_lines.extend([
@@ -520,51 +467,7 @@ def generate() -> None:
                 f"        ('{ch}', Position::{slot_var}) => &[ // U+{cp:04X} ({latin_s}, {alias_s})"
             )
             for item in items:
-                var_lines.append(f"            {fmt_variant(item, slot)},")
-            var_lines.append("        ],")
-
-    var_lines.extend([
-        "        _ => &[],",
-        "    }",
-        "}",
-        "",
-        "/// Deduplicated candidate variants per `(letter, position)`, preferring explicit `Some(Fvs)` so",
-        "/// every distinct `expanded_written` shape can be pinned before redundant-FVS stripping.",
-        "///",
-        "/// 按 `expanded_written` 去重后的候选变体表（优先保留带显式 `Some(Fvs)` 的条目以便锁定字形，随后再剥离冗余 FVS）。",
-        "pub(crate) const fn utn57_pinning_variants(letter: char, position: Position) -> &'static [LetterVariant] {",
-        "    match (letter, position) {",
-    ])
-
-    for hex_key, entry in letter_variants_raw.items():
-        cp = int(hex_key.removeprefix("U+"), 16)
-        ch = str(entry["char"])
-        latin_s = str(entry["latin"])
-        alias_s = str(entry["alias"])
-        variants_by_pos = entry["variants"]  # type: ignore[assignment]
-        for slot in ("isol", "init", "medi", "fina"):
-            slot_var = POS_TO_VARIANT[slot]
-            items = variants_by_pos[slot]
-            # Order explicit FVS variants before `fvs: null` so pinning always gets `Some(Fvs)` when available,
-            # while keeping default variants earlier for deterministic tie-breaking.
-            # 将带显式 FVS 的条目排在 `fvs: null` 之前以确保可锁定字形，同时优先排默认变体以保持稳定消歧顺序。
-            ordered = sorted(
-                items,
-                key=lambda x: (1 if x["fvs"] is None else 0, 0 if x["default"] else 1, x["fvs"] or 0),
-            )
-            seen_exp: set[tuple[str, ...]] = set()
-            deduped: list[dict[str, object]] = []
-            for item in ordered:
-                exp = tuple(expand_written_units([str(u) for u in item["written"]], slot))  # type: ignore[union-attr]
-                if exp not in seen_exp:
-                    seen_exp.add(exp)
-                    deduped.append(item)
-            deduped.sort(key=lambda x: (0 if x["default"] else 1, x["fvs"] or 0))
-            var_lines.append(
-                f"        ('{ch}', Position::{slot_var}) => &[ // U+{cp:04X} ({latin_s}, {alias_s})"
-            )
-            for item in deduped:
-                var_lines.append(f"            {fmt_variant(item, slot)},")
+                var_lines.append(f"            {fmt_variant(item)},")
             var_lines.append("        ],")
 
     var_lines.extend([
