@@ -334,17 +334,10 @@ pub fn written_units_and_letters_to_unicode(
 
     // 2. Solve each valid decomposition for its exact minimal-FVS rendering while preserving per-letter written units.
     // 2. 对每条合法切分路径求解保持逐字母子字形不变的精确最少 FVS 编码。
-    let is_unique_path = raw_paths.len() == 1;
     let mut solutions: Vec<Solution> = Vec::with_capacity(raw_paths.len());
     for path in raw_paths {
-        if let Some(sol) = minimize_path_fvs(
-            shaper,
-            path,
-            target.has_chachlag,
-            &target_shape,
-            is_unique_path,
-        ) {
-            if is_unique_path || !solutions.contains(&sol) {
+        if let Some(sol) = minimize_path_fvs(shaper, path, target.has_chachlag, &target_shape) {
+            if !solutions.contains(&sol) {
                 solutions.push(sol);
             }
         }
@@ -703,23 +696,17 @@ fn detailed_letter_written(
     (flat_idx == target_shape.len()).then_some(per_letter)
 }
 
-/// Verify that `candidate` shapes to `target_shape` AND (when `expected_written` is `Some`, i.e.
-/// multiple decompositions exist) every letter token produces its assigned canonical `written`
-/// slice so stripping FVS on Path B cannot silently collapse into Path A.
+/// Verify via [`Shaper::shape_detailed`] that every letter token of `candidate` produces its
+/// assigned canonical `written` slice in `expected_written` (which already flattens to the target
+/// shape, so stripping FVS can neither alter the word shape nor silently collapse into another path).
 ///
-/// 校验 `candidate` 整词塑形等于 `target_shape`；当存在多条切分路径时进一步核对每个字母产出的规范子字形与 `expected_written` 完全一致，防止剥离 FVS 时串入其他切分路径。
+/// 通过 [`Shaper::shape_detailed`] 核对 `candidate` 每个字母产出的规范子字形与 `expected_written`
+/// 完全一致（`expected_written` 已校验对应目标总字形，因此剥离 FVS 时既不会改变整词字形也不会串入其他切分路径）。
 fn matches_path_shape(
     shaper: &Shaper,
     candidate: &str,
-    target_shape: &[WrittenUnit],
-    expected_written: Option<&[Vec<WrittenUnit>]>,
+    expected_written: &[Vec<WrittenUnit>],
 ) -> bool {
-    if shaper.shape(candidate).ok().as_deref() != Some(target_shape) {
-        return false;
-    }
-    let Some(expected) = expected_written else {
-        return true;
-    };
     let Ok(details) = shaper.shape_detailed(candidate) else {
         return false;
     };
@@ -728,7 +715,7 @@ fn matches_path_shape(
         if tok.alias.is_none() {
             continue;
         }
-        let Some(exp) = expected.get(idx) else {
+        let Some(exp) = expected_written.get(idx) else {
             return false;
         };
         if tok.written != *exp {
@@ -736,7 +723,7 @@ fn matches_path_shape(
         }
         idx += 1;
     }
-    idx == expected.len()
+    idx == expected_written.len()
 }
 
 /// Convert finalized `slots` and per-letter canonical `written` units into a public [`Solution`].
@@ -748,10 +735,8 @@ fn build_solution(
     slots: Vec<LetterSlot>,
     per_letter_written: Vec<Vec<WrittenUnit>>,
     used_greedy_fallback: bool,
-) -> Option<Solution> {
-    if slots.len() != per_letter_written.len() {
-        return None;
-    }
+) -> Solution {
+    debug_assert_eq!(slots.len(), per_letter_written.len());
     let letters = slots
         .into_iter()
         .zip(per_letter_written)
@@ -762,23 +747,23 @@ fn build_solution(
             fvs: slot.kept_fvs,
         })
         .collect();
-    Some(Solution {
+    Solution {
         unicode,
         fvs_count,
         letters,
         used_greedy_fallback,
-    })
+    }
 }
 
 /// Maximum candidate evaluations allowed for exact minimum-cardinality FVS subset search
-/// (`65_536 = 2^16`, ~100 ms worst-case in release builds).
+/// (`65_536 = 2^16`, ~200 ms worst-case in release builds).
 ///
 /// Guarantees exhaustive exact search for every path with `<= 16` FVS-capable slots, and still
 /// resolves longer words exactly when few FVS are needed (e.g. `k = 1..3`). Only paths that
 /// exhaust this budget fall back to greedy right-to-left fixpoint stripping with
 /// [`Solution::used_greedy_fallback`] set to `true`.
 ///
-/// 精确最少 FVS 子集枚举允许的最大候选校验次数（`65_536 = 2^16`，release 下最坏约 100ms）：
+/// 精确最少 FVS 子集枚举允许的最大候选校验次数（`65_536 = 2^16`，release 下最坏约 200ms）：
 /// 保证可加 FVS 槽位 `<= 16` 的路径 100% 穷举完；更长的词若实际只需少量 FVS（如 `k = 1..3`）同样可精确求得；
 /// 仅在耗尽预算时才回退至贪心剥离，并将 [`Solution::used_greedy_fallback`] 置为 `true` 以便后续人工复核。
 const EXACT_FVS_SEARCH_MAX_CHECKS: usize = 65_536;
@@ -802,37 +787,20 @@ struct FvsMinimizer<'a> {
     shaper: &'a Shaper,
     slots: Vec<LetterSlot>,
     has_chachlag: bool,
-    target_shape: &'a [WrittenUnit],
-    expected_written: Option<Vec<Vec<WrittenUnit>>>,
+    expected_written: Vec<Vec<WrittenUnit>>,
     fvs_indices: Vec<usize>,
-    is_unique_path: bool,
     remaining_budget: usize,
 }
 
 impl<'a> FvsMinimizer<'a> {
-    fn new(
-        shaper: &'a Shaper,
-        slots: Vec<LetterSlot>,
-        has_chachlag: bool,
-        target_shape: &'a [WrittenUnit],
-        is_unique_path: bool,
-    ) -> Self {
-        Self::with_budget(
-            shaper,
-            slots,
-            has_chachlag,
-            target_shape,
-            is_unique_path,
-            EXACT_FVS_SEARCH_MAX_CHECKS,
-        )
+    fn new(shaper: &'a Shaper, slots: Vec<LetterSlot>, has_chachlag: bool) -> Self {
+        Self::with_budget(shaper, slots, has_chachlag, EXACT_FVS_SEARCH_MAX_CHECKS)
     }
 
     fn with_budget(
         shaper: &'a Shaper,
         mut slots: Vec<LetterSlot>,
         has_chachlag: bool,
-        target_shape: &'a [WrittenUnit],
-        is_unique_path: bool,
         exact_search_budget: usize,
     ) -> Self {
         let mut fvs_indices = Vec::new();
@@ -846,21 +814,14 @@ impl<'a> FvsMinimizer<'a> {
             shaper,
             slots,
             has_chachlag,
-            target_shape,
-            expected_written: None,
+            expected_written: Vec::new(),
             fvs_indices,
-            is_unique_path,
             remaining_budget: exact_search_budget,
         }
     }
 
     fn matches(&self, candidate: &str) -> bool {
-        matches_path_shape(
-            self.shaper,
-            candidate,
-            self.target_shape,
-            self.expected_written.as_deref(),
-        )
+        matches_path_shape(self.shaper, candidate, &self.expected_written)
     }
 
     fn set_all_fvs(&mut self, enabled: bool) {
@@ -878,16 +839,12 @@ impl<'a> FvsMinimizer<'a> {
         unicode: String,
         fvs_count: usize,
         used_greedy_fallback: bool,
-    ) -> Option<Solution> {
-        let per_letter = match self.expected_written {
-            Some(written) => written,
-            None => detailed_letter_written(self.shaper, &unicode, self.target_shape)?,
-        };
+    ) -> Solution {
         build_solution(
             unicode,
             fvs_count,
             self.slots,
-            per_letter,
+            self.expected_written,
             used_greedy_fallback,
         )
     }
@@ -944,58 +901,39 @@ impl<'a> FvsMinimizer<'a> {
         }
     }
 
-    fn solve(mut self) -> Option<Solution> {
-        // When multiple paths exist, pin all FVS first so `Shaper::shape_detailed` supplies
-        // the authoritative per-letter canonical written units for this exact path (covering
-        // all upstream expansion rules including cross-letter E8 without duplicating them here).
-        // 存在多条切分路径时，先对全锁定形态调用一次 `Shaper::shape_detailed` 获取权威逐字母单元（自动覆盖含跨字母 E8 在内的全部上游展开规则）。
-        let mut full_cache: Option<String> = None;
-        if !self.is_unique_path {
-            self.set_all_fvs(true);
-            let full = render_slots(&self.slots, self.has_chachlag);
-            let expected = detailed_letter_written(self.shaper, &full, self.target_shape)?;
-            if expected.len() != self.slots.len() {
-                return None;
-            }
-            self.expected_written = Some(expected);
-            full_cache = Some(full);
-            self.set_all_fvs(false);
+    fn solve(mut self, target_shape: &[WrittenUnit]) -> Option<Solution> {
+        // Verify the all-pinned candidate in full word context and extract its authoritative
+        // per-letter canonical written units from `Shaper::shape_detailed` (covering all upstream
+        // expansion rules including cross-letter E8 without duplicating them here).
+        // 先在整词上下文中校验全锁定形态，并通过 `Shaper::shape_detailed` 获取权威逐字母规范单元（自动覆盖含跨字母 E8 在内的全部上游展开规则）。
+        self.set_all_fvs(true);
+        let full = render_slots(&self.slots, self.has_chachlag);
+        let expected = detailed_letter_written(self.shaper, &full, target_shape)?;
+        if expected.len() != self.slots.len() {
+            return None;
+        }
+        self.expected_written = expected;
+
+        if self.fvs_indices.is_empty() {
+            return Some(self.finish_solution(full, 0, false));
         }
 
         // 1. Test 0 FVS for this path.
         // 1. 优先测试当前路径在不加任何 FVS 时是否直接命中。
+        self.set_all_fvs(false);
         let bare = render_slots(&self.slots, self.has_chachlag);
         if self.matches(&bare) {
-            return self.finish_solution(bare, 0, false);
+            return Some(self.finish_solution(bare, 0, false));
         }
-
-        if self.fvs_indices.is_empty() {
-            return None;
-        }
-
-        // Verify all-pinned candidate works in full word context.
-        // 校验全锁定 FVS 在整词上下文中有效。
-        let full = match full_cache {
-            Some(full) => full,
-            None => {
-                self.set_all_fvs(true);
-                let full = render_slots(&self.slots, self.has_chachlag);
-                if !self.matches(&full) {
-                    return None;
-                }
-                full
-            }
-        };
 
         let total = self.fvs_indices.len();
 
         // 2. Bounded-budget exact minimum-cardinality subset search (`k = 1, 2, ...`).
         // 2. 在校验预算内按子集大小 `k = 1, 2, ...` 递增做精确最少 FVS 搜索。
-        self.set_all_fvs(false);
         for k in 1..total {
             match self.find_with_k_fvs(0, k) {
                 ExactSearchOutcome::Found(unicode) => {
-                    return self.finish_solution(unicode, k, false);
+                    return Some(self.finish_solution(unicode, k, false));
                 }
                 ExactSearchOutcome::NotFound => continue,
                 ExactSearchOutcome::BudgetExhausted => {
@@ -1006,13 +944,13 @@ impl<'a> FvsMinimizer<'a> {
                     self.strip_redundant_fvs_greedy();
                     let unicode = render_slots(&self.slots, self.has_chachlag);
                     let fvs_count = self.slots.iter().filter(|s| s.kept_fvs.is_some()).count();
-                    return self.finish_solution(unicode, fvs_count, true);
+                    return Some(self.finish_solution(unicode, fvs_count, true));
                 }
             }
         }
 
         self.set_all_fvs(true);
-        self.finish_solution(full, total, false)
+        Some(self.finish_solution(full, total, false))
     }
 }
 
@@ -1024,9 +962,8 @@ fn minimize_path_fvs(
     slots: Vec<LetterSlot>,
     has_chachlag: bool,
     target_shape: &[WrittenUnit],
-    is_unique_path: bool,
 ) -> Option<Solution> {
-    FvsMinimizer::new(shaper, slots, has_chachlag, target_shape, is_unique_path).solve()
+    FvsMinimizer::new(shaper, slots, has_chachlag).solve(target_shape)
 }
 
 #[cfg(test)]
@@ -1047,21 +984,15 @@ mod tests {
             .find(|p| p.iter().filter(|s| s.pin_fvs.is_some()).count() >= 3)
             .expect("expected path with >= 3 FVS-capable slots");
 
-        let exact = FvsMinimizer::with_budget(
-            shaper,
-            path.clone(),
-            false,
-            &target_shape,
-            false,
-            EXACT_FVS_SEARCH_MAX_CHECKS,
-        )
-        .solve()
-        .unwrap();
+        let exact =
+            FvsMinimizer::with_budget(shaper, path.clone(), false, EXACT_FVS_SEARCH_MAX_CHECKS)
+                .solve(&target_shape)
+                .unwrap();
         assert!(!exact.used_greedy_fallback);
         assert_eq!(shaper.shape(&exact.unicode).unwrap(), target_shape);
 
-        let greedy = FvsMinimizer::with_budget(shaper, path, false, &target_shape, false, 1)
-            .solve()
+        let greedy = FvsMinimizer::with_budget(shaper, path, false, 1)
+            .solve(&target_shape)
             .unwrap();
         assert!(greedy.used_greedy_fallback);
         assert_eq!(shaper.shape(&greedy.unicode).unwrap(), target_shape);
