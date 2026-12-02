@@ -3,7 +3,7 @@
 //! 根据单词的 UTN #57 位置书写单元（`PositionedWrittenUnit`）与纯蒙古文 Unicode 基础字母串（`U+1820..=U+1842`，不含 `FVS` / `MVS`），
 //! 从目标字形自动推导词尾分写 `Chachlag` 的 `MVS`（`U+180E` + `ᠠ`/`ᠡ`），枚举全部合法的逐字母子字形切分路径，并为每条路径计算出严格最少 `FVS` 的标准 Unicode 解法。
 
-use crate::generated::utn57_variants::utn57_pinning_variants;
+use crate::generated::utn57_variants::utn57_letter_variants;
 use crate::{get_standard_latin, menk_word_to_utn57, KLetter, MenkShapeError};
 use mongol_norm::{Fvs, Locale, Position, PositionedWrittenUnit, Shaper, WrittenUnit};
 use std::error::Error;
@@ -13,7 +13,7 @@ use std::sync::OnceLock;
 /// Per-letter shape and FVS assignment inside a [`Solution`].
 ///
 /// 单个匹配解法（[`Solution`]）中，单个蒙古文字母对应的位置、子字形与 FVS 明细。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct ResolvedLetter {
     /// Unicode Mongolian base letter (`U+1820..=U+1842`).
     /// 蒙古文 Unicode 基础字母（`U+1820..=U+1842`）。
@@ -21,9 +21,9 @@ pub struct ResolvedLetter {
     /// Positional slot of this letter (`Isol`, `Init`, `Medi`, `Fina`).
     /// 该字母所处的位置槽位（`Isol`、`Init`、`Medi`、`Fina`）。
     pub position: Position,
-    /// Expanded UTN #57 written-unit slice assigned to this letter (e.g. `&[A]` vs `&[A, A]`).
-    /// 当前解法分配给该字母的展开后 UTN #57 书写单元序列（如 `&[A]` 或 `&[A, A]`）。
-    pub written: &'static [WrittenUnit],
+    /// Canonical expanded UTN #57 written units attributed to this letter by [`mongol_norm::Shaper::shape_detailed`].
+    /// [`mongol_norm::Shaper::shape_detailed`] 归属到该字母的规范展开 UTN #57 书写单元序列（如 `[A]` 或 `[A, A]`）。
+    pub written: Vec<WrittenUnit>,
     /// Minimal FVS attached to this letter (`None` when the contextual default already produces `written`).
     /// 当前字母最终保留的最小 FVS（若默认上下文规则已能产出 `written` 则为 `None`）。
     pub fvs: Option<Fvs>,
@@ -315,7 +315,7 @@ pub fn written_units_and_letters_to_unicode(
 
     let (stem_letters, chachlag_slot) = if target.has_chachlag {
         let last = *letter_vec.last().expect("letter_vec is non-empty");
-        let slot = resolve_chachlag_slot(last).ok_or(ResolveError::ShapeMismatch)?;
+        let slot = resolve_chachlag_slot(shaper, last).ok_or(ResolveError::ShapeMismatch)?;
         let stem = &letter_vec[..letter_vec.len() - 1];
         if stem.is_empty() != target.stem_units.is_empty() {
             return Err(ResolveError::ShapeMismatch);
@@ -325,28 +325,35 @@ pub fn written_units_and_letters_to_unicode(
         (letter_vec.as_slice(), None)
     };
 
-    // 1. Enumerate all valid `(letter -> expanded_written)` decompositions.
-    // 1. 枚举全部合法的 `(字母 -> 子字形)` 切分路径。
+    // 1. Enumerate all valid per-letter variant decompositions.
+    // 1. 枚举全部合法的逐字母变体切分路径。
     let raw_paths = enumerate_paths(shaper, target.stem_units, stem_letters, chachlag_slot);
     if raw_paths.is_empty() {
         return Err(ResolveError::ShapeMismatch);
     }
 
-    // 2. Solve each valid decomposition for its exact minimal-FVS rendering while preserving per-letter written units.
-    // 2. 对每条合法切分路径求解保持逐字母子字形不变的精确最少 FVS 编码。
-    let is_unique_path = raw_paths.len() == 1;
-    let mut solutions: Vec<Solution> = raw_paths
-        .into_iter()
-        .filter_map(|path| {
-            minimize_path_fvs(
-                shaper,
-                path,
-                target.has_chachlag,
-                &target_shape,
-                is_unique_path,
-            )
-        })
-        .collect();
+    // 2. Verify each decomposition in full word context, skip duplicate per-letter shapes, and
+    //    solve each unique path for its minimal-FVS rendering.
+    // 2. 在整词上下文中校验每条切分路径并提取权威逐字母单元，去重后逐条求解最少 FVS 编码。
+    let mut solutions: Vec<Solution> = Vec::with_capacity(raw_paths.len());
+    for path in raw_paths {
+        let Some((full, expected_written)) =
+            resolve_path_expected(shaper, &path, target.has_chachlag, &target_shape)
+        else {
+            continue;
+        };
+        if solutions.iter().any(|sol| {
+            sol.letters
+                .iter()
+                .zip(&expected_written)
+                .all(|(rl, w)| rl.written == *w)
+        }) {
+            continue;
+        }
+        solutions.push(
+            FvsMinimizer::new(shaper, path, target.has_chachlag, full, expected_written).solve(),
+        );
+    }
 
     if solutions.is_empty() {
         return Err(ResolveError::ShapeMismatch);
@@ -400,21 +407,115 @@ fn parse_word_target(shape: &[WrittenUnit]) -> Option<WordTarget<'_>> {
     })
 }
 
+const LETTER_START: u32 = 0x1820;
+const LETTER_END: u32 = 0x1842;
+const LETTER_COUNT: usize = (LETTER_END - LETTER_START) as usize + 1;
+
+const fn position_index(position: Position) -> usize {
+    match position {
+        Position::Isol => 0,
+        Position::Init => 1,
+        Position::Medi => 2,
+        Position::Fina => 3,
+    }
+}
+
+/// Deduplicated candidate variant for `(letter, position)` with canonical single-letter units
+/// queried dynamically from [`mongol_norm::Shaper::shape_detailed`].
+///
+/// 单个 `(字母, 位置)` 的去重候选变体，其单字母规范展开单元在初始化时直接向
+/// [`mongol_norm::Shaper::shape_detailed`] 查询，避免在本仓库复写上游展开规则。
+#[derive(Clone, Debug)]
+struct PinningVariant {
+    fvs: Option<Fvs>,
+    expanded_written: Vec<WrittenUnit>,
+}
+
+/// Build the process-wide `(letter, position) -> Vec<PinningVariant>` cache by probing
+/// [`Shaper::shape_detailed`] on every UTN #57 variant once.
+///
+/// 通过对全部 UTN #57 变体调用一次 [`Shaper::shape_detailed`]，构建进程级 `(字母, 位置)` 候选变体缓存。
+fn build_pinning_variant_table(shaper: &Shaper) -> Vec<Vec<PinningVariant>> {
+    let mut table = Vec::with_capacity(LETTER_COUNT * Position::ALL.len());
+    for cp in LETTER_START..=LETTER_END {
+        let ch = char::from_u32(cp).expect("U+1820..=U+1842 are valid scalar values");
+        for pos in Position::ALL {
+            let mut ordered = utn57_letter_variants(ch, pos).to_vec();
+            // Prefer explicit `Some(Fvs)` before `None` when deduplicating identical expanded shapes,
+            // while keeping default variants earlier for deterministic tie-breaking.
+            // 去重时优先保留带显式 `Some(Fvs)` 的条目以便锁定字形，同时优先保留默认变体以维持稳定排序。
+            ordered.sort_by_key(|v| (v.fvs.is_none(), !v.default, v.fvs.map_or(0, Fvs::index)));
+
+            let mut deduped: Vec<(bool, Option<Fvs>, Vec<WrittenUnit>)> = Vec::new();
+            for var in ordered {
+                let (sample, tok_idx) = match (pos, var.fvs) {
+                    (Position::Isol, Some(fvs)) => (format!("{ch}{}", fvs.as_char()), 0),
+                    (Position::Isol, None) => (ch.to_string(), 0),
+                    (Position::Init, Some(fvs)) => (format!("{ch}{}\u{200D}", fvs.as_char()), 0),
+                    (Position::Init, None) => (format!("{ch}\u{200D}"), 0),
+                    (Position::Medi, Some(fvs)) => {
+                        (format!("\u{200D}{ch}{}\u{200D}", fvs.as_char()), 1)
+                    }
+                    (Position::Medi, None) => (format!("\u{200D}{ch}\u{200D}"), 1),
+                    (Position::Fina, Some(fvs)) => (format!("\u{200D}{ch}{}", fvs.as_char()), 1),
+                    (Position::Fina, None) => (format!("\u{200D}{ch}"), 1),
+                };
+                let expanded_written = shaper
+                    .shape_detailed(&sample)
+                    .expect("valid UTN #57 letter variant must shape")
+                    .swap_remove(tok_idx)
+                    .written;
+                if !deduped.iter().any(|(_, _, w)| *w == expanded_written) {
+                    deduped.push((var.default, var.fvs, expanded_written));
+                }
+            }
+            deduped.sort_by_key(|(default, fvs, _)| (!*default, fvs.map_or(0, Fvs::index)));
+            table.push(
+                deduped
+                    .into_iter()
+                    .map(|(_, fvs, expanded_written)| PinningVariant {
+                        fvs,
+                        expanded_written,
+                    })
+                    .collect(),
+            );
+        }
+    }
+    table
+}
+
+/// Look up cached deduplicated [`PinningVariant`]s for `(letter, position)`.
+///
+/// 查询缓存中 `(letter, position)` 对应的去重 [`PinningVariant`] 列表。
+fn pinning_variants(
+    shaper: &Shaper,
+    letter: char,
+    position: Position,
+) -> &'static [PinningVariant] {
+    static TABLE: OnceLock<Vec<Vec<PinningVariant>>> = OnceLock::new();
+    let table = TABLE.get_or_init(|| build_pinning_variant_table(shaper));
+    let cp = letter as u32;
+    if !(LETTER_START..=LETTER_END).contains(&cp) {
+        return &[];
+    }
+    let idx = (cp - LETTER_START) as usize * Position::ALL.len() + position_index(position);
+    &table[idx]
+}
+
 /// Build the fixed Chachlag [`LetterSlot`] for `'ᠠ'` (`U+1820`) or `'ᠡ'` (`U+1821`) matching `Aa:isol`.
 /// Any other letter returns `None`.
 ///
 /// 为分写字尾 `'ᠠ'`（`U+1820`）或 `'ᠡ'`（`U+1821`）构造对应 `Aa:isol` 的固定 [`LetterSlot`]；其他字母返回 `None`。
-fn resolve_chachlag_slot(letter: char) -> Option<LetterSlot> {
+fn resolve_chachlag_slot(shaper: &Shaper, letter: char) -> Option<LetterSlot> {
     if !matches!(letter, 'ᠠ' | 'ᠡ') {
         return None;
     }
-    let var = utn57_pinning_variants(letter, Position::Isol)
+    let var = pinning_variants(shaper, letter, Position::Isol)
         .iter()
         .find(|v| v.expanded_written == [WrittenUnit::Aa])?;
     Some(LetterSlot {
         letter,
         position: Position::Isol,
-        expanded_written: var.expanded_written,
         pin_fvs: var.fvs,
         kept_fvs: None,
     })
@@ -432,28 +533,6 @@ const fn letter_position(index: usize, count: usize) -> Position {
     }
 }
 
-/// Expand single-unit duplicates (`Dd`, `Cr`, medial `H`/`Hx`) on `shape_detailed` output
-/// (mirrors `mongol-norm` expansion rules; see [`matches_chain_prefix`]).
-///
-/// 展开 `shape_detailed` 单个 token 的同形单元（`Dd`/`Cr`/词中 `H`/`Hx`），与 `mongol-norm` 保持一致。
-fn expand_token_written(raw: &[WrittenUnit], pos: Position) -> Vec<WrittenUnit> {
-    let mut out = Vec::with_capacity(raw.len() + 1);
-    for &u in raw {
-        match (u, pos) {
-            (WrittenUnit::Dd, _) => out.extend_from_slice(&[WrittenUnit::O, WrittenUnit::A]),
-            (WrittenUnit::Cr, _) => out.extend_from_slice(&[WrittenUnit::O, WrittenUnit::O]),
-            (WrittenUnit::H, Position::Medi) => {
-                out.extend_from_slice(&[WrittenUnit::A, WrittenUnit::A]);
-            }
-            (WrittenUnit::Hx, Position::Medi) => {
-                out.extend_from_slice(&[WrittenUnit::N, WrittenUnit::N]);
-            }
-            _ => out.push(u),
-        }
-    }
-    out
-}
-
 /// Check whether `raw_units` in a sub-chain matches `target_units` after UTN #57 duplicate
 /// unification via [`Shaper::canonical_units`].
 ///
@@ -466,44 +545,29 @@ fn matches_chain_units(
     raw_units == target_units || shaper.canonical_units(raw_units) == target_units
 }
 
-/// Check whether `cur_units` can still extend to `target_units` (leaving the last unit unconstrained
-/// for tail contractions like `O + Aa -> B2:fina`).
+/// Check whether `cur_units` (emitted by non-final stem letters) matches a strict prefix of
+/// `target_units`.
 ///
-/// 校验 `cur_units` 是否可能继续拼出 `target_units`（末尾留 1 位给 `O + Aa -> B2:fina` 等链尾合并）。
+/// Since `mongol-norm >= 0.5` unifies duplicates strictly by 1 → 2 expansion (`E1–E9`) and never
+/// contracts units in `shape` / `canonical_units`, units emitted by earlier letters are never
+/// altered or merged by later letters, so exact strict-prefix matching is both sound and complete.
 ///
-/// Note: Assumes `mongol-norm` only does 2-to-1 tail contractions (same coupling as
-/// [`expand_token_written`]); revisit once upstream settles its split/merge API
-/// (`orca_session_id:antigravity_91a3c774_964c_4042_9243_63750066dd96`).
-///
-/// 注：当前假设 `mongol-norm` 仅做链尾二合一合并（与 [`expand_token_written`] 同源耦合）；
-/// 待上游定稿拆解/合并接口或新增词中/多元合并时替换。
+/// 校验非末位字母已生成的 `cur_units` 是否为 `target_units` 的严格前缀：
+/// `mongol-norm >= 0.5` 在塑形阶段仅做 1 → 2 纯展开（`E1–E9`）而不做合并，前序字母产出的单元不会被后续字母修改或合并，
+/// 因此直接做严格前缀匹配既完备又无须耦合上游合并规则。
 fn matches_chain_prefix(cur_units: &[WrittenUnit], target_units: &[WrittenUnit]) -> bool {
-    let target_len = target_units.len();
-    let check_len = cur_units.len().min(target_len.saturating_sub(1));
-    cur_units.len() <= target_len && cur_units[..check_len] == target_units[..check_len]
+    cur_units.len() < target_units.len() && target_units.starts_with(cur_units)
 }
 
 /// Internal per-letter state during path enumeration and FVS minimization.
 ///
-/// 路径枚举与 FVS 最小化过程中单个蒙古文字母的位置、子字形与 FVS 状态。
+/// 路径枚举与 FVS 最小化过程中单个蒙古文字母的位置与 FVS 状态。
 #[derive(Clone, Copy, Debug)]
 struct LetterSlot {
     letter: char,
     position: Position,
-    expanded_written: &'static [WrittenUnit],
     pin_fvs: Option<Fvs>,
     kept_fvs: Option<Fvs>,
-}
-
-impl LetterSlot {
-    const fn into_resolved(self) -> ResolvedLetter {
-        ResolvedLetter {
-            letter: self.letter,
-            position: self.position,
-            written: self.expanded_written,
-            fvs: self.kept_fvs,
-        }
-    }
 }
 
 /// Backtracking enumerator that maps a single contiguous stem (`stem_letters` -> `stem_units`)
@@ -520,7 +584,7 @@ struct PathEnumerator<'a> {
     out_paths: Vec<Vec<LetterSlot>>,
 }
 
-/// Enumerate all valid `(letter -> expanded_written)` decompositions for a single word.
+/// Enumerate all valid per-letter variant decompositions for a single word.
 ///
 /// 枚举单个单词（单条词干 + 可选 `Chachlag` 字尾）的全部合法切分路径。
 fn enumerate_paths(
@@ -566,9 +630,9 @@ impl<'a> PathEnumerator<'a> {
         let is_last = letter_index + 1 == self.stem_letters.len();
         let position = letter_position(letter_index, self.stem_letters.len());
 
-        for var in utn57_pinning_variants(letter, position) {
+        for var in pinning_variants(self.shaper, letter, position) {
             let prev_len = self.cur_units.len();
-            self.cur_units.extend_from_slice(var.expanded_written);
+            self.cur_units.extend_from_slice(&var.expanded_written);
 
             let matched = if is_last {
                 matches_chain_units(self.shaper, &self.cur_units, self.stem_units)
@@ -580,7 +644,6 @@ impl<'a> PathEnumerator<'a> {
                 self.cur_slots.push(LetterSlot {
                     letter,
                     position,
-                    expanded_written: var.expanded_written,
                     pin_fvs: var.fvs,
                     kept_fvs: None,
                 });
@@ -600,11 +663,15 @@ impl<'a> PathEnumerator<'a> {
     }
 }
 
-/// Render `slots` using `kept_fvs` on each [`LetterSlot`], inserting `MVS` (`U+180E`) before the
-/// last slot when `has_chachlag` is `true`.
+/// Render `slots` using the FVS returned by `fvs_of`, inserting `MVS` (`U+180E`) before the last
+/// slot when `has_chachlag` is `true`.
 ///
-/// 按每个 [`LetterSlot`] 上的 `kept_fvs` 渲染出蒙古文 Unicode 单词；当 `has_chachlag` 为 `true` 时在末位字母前插入 `MVS`（`U+180E`）。
-fn render_slots(slots: &[LetterSlot], has_chachlag: bool) -> String {
+/// 按 `fvs_of` 指定的 FVS 渲染出蒙古文 Unicode 单词；当 `has_chachlag` 为 `true` 时在末位字母前插入 `MVS`（`U+180E`）。
+fn render_slots_with(
+    slots: &[LetterSlot],
+    has_chachlag: bool,
+    fvs_of: impl Fn(&LetterSlot) -> Option<Fvs>,
+) -> String {
     let mut out = String::with_capacity(slots.len() * 6 + 3);
     let mvs_idx = has_chachlag.then(|| slots.len() - 1);
     for (i, slot) in slots.iter().enumerate() {
@@ -612,31 +679,74 @@ fn render_slots(slots: &[LetterSlot], has_chachlag: bool) -> String {
             out.push('᠎'); // U+180E MONGOLIAN VOWEL SEPARATOR
         }
         out.push(slot.letter);
-        if let Some(fvs) = slot.kept_fvs {
+        if let Some(fvs) = fvs_of(slot) {
             out.push(fvs.as_char());
         }
     }
     out
 }
 
-/// Verify that `candidate` shapes to `target_shape` AND (when multiple decompositions exist) every
-/// letter token produces its assigned `expected_expanded` slice so stripping FVS on Path B cannot
-/// silently collapse into Path A.
+/// Render `slots` using `kept_fvs` on each [`LetterSlot`].
 ///
-/// 校验 `candidate` 整词塑形等于 `target_shape`；当存在多条切分路径时进一步核对每个字母产出的展开子字形与 `expected_expanded` 完全一致，防止剥离 FVS 时串入其他切分路径。
-fn matches_path_shape(
+/// 按每个 [`LetterSlot`] 上的 `kept_fvs` 渲染出蒙古文 Unicode 单词。
+fn render_slots(slots: &[LetterSlot], has_chachlag: bool) -> String {
+    render_slots_with(slots, has_chachlag, |s| s.kept_fvs)
+}
+
+/// Shape `candidate` via [`Shaper::shape_detailed`], verify its flattened units equal
+/// `target_shape`, and return each letter token's canonical `written` units.
+///
+/// 通过 [`Shaper::shape_detailed`] 塑形 `candidate`，校验总展开序列等于 `target_shape`，
+/// 并提取各字母 token 对应的规范 `written` 单元序列。
+fn detailed_letter_written(
     shaper: &Shaper,
     candidate: &str,
     target_shape: &[WrittenUnit],
-    expected_expanded: &[&[WrittenUnit]],
-    is_unique_path: bool,
+) -> Option<Vec<Vec<WrittenUnit>>> {
+    let details = shaper.shape_detailed(candidate).ok()?;
+    let mut flat_idx = 0usize;
+    let mut per_letter = Vec::with_capacity(details.len());
+    for tok in details {
+        let end = flat_idx + tok.written.len();
+        if target_shape.get(flat_idx..end) != Some(tok.written.as_slice()) {
+            return None;
+        }
+        flat_idx = end;
+        if tok.alias.is_some() {
+            per_letter.push(tok.written);
+        }
+    }
+    (flat_idx == target_shape.len()).then_some(per_letter)
+}
+
+/// Pin every slot in `slots` to `pin_fvs`, verify the full-context shape equals `target_shape` via
+/// [`Shaper::shape_detailed`], and return `(full, expected_written)` for this path (covering all
+/// upstream expansion rules including cross-letter E8 without duplicating them here).
+///
+/// 将 `slots` 全锁定至 `pin_fvs`，通过 [`Shaper::shape_detailed`] 校验整词字形等于 `target_shape`，
+/// 并返回全锁定字符串与权威逐字母规范单元 `(full, expected_written)`（自动覆盖含跨字母 E8 在内的全部上游展开规则）。
+fn resolve_path_expected(
+    shaper: &Shaper,
+    slots: &[LetterSlot],
+    has_chachlag: bool,
+    target_shape: &[WrittenUnit],
+) -> Option<(String, Vec<Vec<WrittenUnit>>)> {
+    let full = render_slots_with(slots, has_chachlag, |s| s.pin_fvs);
+    let expected = detailed_letter_written(shaper, &full, target_shape)?;
+    (expected.len() == slots.len()).then_some((full, expected))
+}
+
+/// Verify via [`Shaper::shape_detailed`] that every letter token of `candidate` produces its
+/// assigned canonical `written` slice in `expected_written` (which already flattens to the target
+/// shape, so stripping FVS can neither alter the word shape nor silently collapse into another path).
+///
+/// 通过 [`Shaper::shape_detailed`] 核对 `candidate` 每个字母产出的规范子字形与 `expected_written`
+/// 完全一致（`expected_written` 已校验对应目标总字形，因此剥离 FVS 时既不会改变整词字形也不会串入其他切分路径）。
+fn matches_path_shape(
+    shaper: &Shaper,
+    candidate: &str,
+    expected_written: &[Vec<WrittenUnit>],
 ) -> bool {
-    if shaper.shape(candidate).ok().as_deref() != Some(target_shape) {
-        return false;
-    }
-    if is_unique_path {
-        return true;
-    }
     let Ok(details) = shaper.shape_detailed(candidate) else {
         return false;
     };
@@ -645,27 +755,38 @@ fn matches_path_shape(
         if tok.alias.is_none() {
             continue;
         }
-        let Some(&exp) = expected_expanded.get(idx) else {
+        let Some(exp) = expected_written.get(idx) else {
             return false;
         };
-        if expand_token_written(&tok.written, tok.position).as_slice() != exp {
+        if tok.written != *exp {
             return false;
         }
         idx += 1;
     }
-    idx == expected_expanded.len()
+    idx == expected_written.len()
 }
 
-/// Convert finalized `slots` into a public [`Solution`].
+/// Convert finalized `slots` and per-letter canonical `written` units into a public [`Solution`].
 ///
-/// 将确定了 `kept_fvs` 的 `slots` 封装为公开的 [`Solution`]。
+/// 将确定了 `kept_fvs` 的 `slots` 与逐字母规范 `written` 封装为公开的 [`Solution`]。
 fn build_solution(
     unicode: String,
     fvs_count: usize,
     slots: Vec<LetterSlot>,
+    per_letter_written: Vec<Vec<WrittenUnit>>,
     used_greedy_fallback: bool,
 ) -> Solution {
-    let letters = slots.into_iter().map(LetterSlot::into_resolved).collect();
+    debug_assert_eq!(slots.len(), per_letter_written.len());
+    let letters = slots
+        .into_iter()
+        .zip(per_letter_written)
+        .map(|(slot, written)| ResolvedLetter {
+            letter: slot.letter,
+            position: slot.position,
+            written,
+            fvs: slot.kept_fvs,
+        })
+        .collect();
     Solution {
         unicode,
         fvs_count,
@@ -675,14 +796,14 @@ fn build_solution(
 }
 
 /// Maximum candidate evaluations allowed for exact minimum-cardinality FVS subset search
-/// (`65_536 = 2^16`, ~100 ms worst-case in release builds).
+/// (`65_536 = 2^16`, ~200 ms worst-case in release builds).
 ///
 /// Guarantees exhaustive exact search for every path with `<= 16` FVS-capable slots, and still
 /// resolves longer words exactly when few FVS are needed (e.g. `k = 1..3`). Only paths that
 /// exhaust this budget fall back to greedy right-to-left fixpoint stripping with
 /// [`Solution::used_greedy_fallback`] set to `true`.
 ///
-/// 精确最少 FVS 子集枚举允许的最大候选校验次数（`65_536 = 2^16`，release 下最坏约 100ms）：
+/// 精确最少 FVS 子集枚举允许的最大候选校验次数（`65_536 = 2^16`，release 下最坏约 200ms）：
 /// 保证可加 FVS 槽位 `<= 16` 的路径 100% 穷举完；更长的词若实际只需少量 FVS（如 `k = 1..3`）同样可精确求得；
 /// 仅在耗尽预算时才回退至贪心剥离，并将 [`Solution::used_greedy_fallback`] 置为 `true` 以便后续人工复核。
 const EXACT_FVS_SEARCH_MAX_CHECKS: usize = 65_536;
@@ -699,17 +820,16 @@ enum ExactSearchOutcome {
     BudgetExhausted,
 }
 
-/// Helper that finds the minimal-FVS rendering for a single decomposition path.
+/// Helper that finds the minimal-FVS rendering for a single verified decomposition path.
 ///
-/// 针对单条已确定 `(字母 -> 子字形)` 的切分路径求解最少 FVS 的辅助结构体。
+/// 针对单条已校验过全锁定字形的切分路径求解最少 FVS 的辅助结构体。
 struct FvsMinimizer<'a> {
     shaper: &'a Shaper,
     slots: Vec<LetterSlot>,
     has_chachlag: bool,
-    target_shape: &'a [WrittenUnit],
-    expected_expanded: Vec<&'static [WrittenUnit]>,
+    full: String,
+    expected_written: Vec<Vec<WrittenUnit>>,
     fvs_indices: Vec<usize>,
-    is_unique_path: bool,
     remaining_budget: usize,
 }
 
@@ -718,15 +838,15 @@ impl<'a> FvsMinimizer<'a> {
         shaper: &'a Shaper,
         slots: Vec<LetterSlot>,
         has_chachlag: bool,
-        target_shape: &'a [WrittenUnit],
-        is_unique_path: bool,
+        full: String,
+        expected_written: Vec<Vec<WrittenUnit>>,
     ) -> Self {
         Self::with_budget(
             shaper,
             slots,
             has_chachlag,
-            target_shape,
-            is_unique_path,
+            full,
+            expected_written,
             EXACT_FVS_SEARCH_MAX_CHECKS,
         )
     }
@@ -735,11 +855,11 @@ impl<'a> FvsMinimizer<'a> {
         shaper: &'a Shaper,
         mut slots: Vec<LetterSlot>,
         has_chachlag: bool,
-        target_shape: &'a [WrittenUnit],
-        is_unique_path: bool,
+        full: String,
+        expected_written: Vec<Vec<WrittenUnit>>,
         exact_search_budget: usize,
     ) -> Self {
-        let expected_expanded = slots.iter().map(|s| s.expanded_written).collect();
+        debug_assert_eq!(slots.len(), expected_written.len());
         let mut fvs_indices = Vec::new();
         for (i, slot) in slots.iter_mut().enumerate() {
             slot.kept_fvs = None;
@@ -751,22 +871,15 @@ impl<'a> FvsMinimizer<'a> {
             shaper,
             slots,
             has_chachlag,
-            target_shape,
-            expected_expanded,
+            full,
+            expected_written,
             fvs_indices,
-            is_unique_path,
             remaining_budget: exact_search_budget,
         }
     }
 
     fn matches(&self, candidate: &str) -> bool {
-        matches_path_shape(
-            self.shaper,
-            candidate,
-            self.target_shape,
-            &self.expected_expanded,
-            self.is_unique_path,
-        )
+        matches_path_shape(self.shaper, candidate, &self.expected_written)
     }
 
     fn set_all_fvs(&mut self, enabled: bool) {
@@ -777,6 +890,21 @@ impl<'a> FvsMinimizer<'a> {
                 None
             };
         }
+    }
+
+    fn finish_solution(
+        self,
+        unicode: String,
+        fvs_count: usize,
+        used_greedy_fallback: bool,
+    ) -> Solution {
+        build_solution(
+            unicode,
+            fvs_count,
+            self.slots,
+            self.expected_written,
+            used_greedy_fallback,
+        )
     }
 
     /// Recursively choose `remaining` slots from `fvs_indices[start..]` to enable `pin_fvs`,
@@ -831,35 +959,27 @@ impl<'a> FvsMinimizer<'a> {
         }
     }
 
-    fn solve(mut self) -> Option<Solution> {
+    fn solve(mut self) -> Solution {
+        if self.fvs_indices.is_empty() {
+            let full = std::mem::take(&mut self.full);
+            return self.finish_solution(full, 0, false);
+        }
+
         // 1. Test 0 FVS for this path.
         // 1. 优先测试当前路径在不加任何 FVS 时是否直接命中。
         let bare = render_slots(&self.slots, self.has_chachlag);
         if self.matches(&bare) {
-            return Some(build_solution(bare, 0, self.slots, false));
-        }
-
-        if self.fvs_indices.is_empty() {
-            return None;
-        }
-
-        // Verify all-pinned candidate works in full word context.
-        // 校验全锁定 FVS 在整词上下文中有效。
-        self.set_all_fvs(true);
-        let full = render_slots(&self.slots, self.has_chachlag);
-        if !self.matches(&full) {
-            return None;
+            return self.finish_solution(bare, 0, false);
         }
 
         let total = self.fvs_indices.len();
 
         // 2. Bounded-budget exact minimum-cardinality subset search (`k = 1, 2, ...`).
         // 2. 在校验预算内按子集大小 `k = 1, 2, ...` 递增做精确最少 FVS 搜索。
-        self.set_all_fvs(false);
         for k in 1..total {
             match self.find_with_k_fvs(0, k) {
                 ExactSearchOutcome::Found(unicode) => {
-                    return Some(build_solution(unicode, k, self.slots, false));
+                    return self.finish_solution(unicode, k, false);
                 }
                 ExactSearchOutcome::NotFound => continue,
                 ExactSearchOutcome::BudgetExhausted => {
@@ -870,27 +990,15 @@ impl<'a> FvsMinimizer<'a> {
                     self.strip_redundant_fvs_greedy();
                     let unicode = render_slots(&self.slots, self.has_chachlag);
                     let fvs_count = self.slots.iter().filter(|s| s.kept_fvs.is_some()).count();
-                    return Some(build_solution(unicode, fvs_count, self.slots, true));
+                    return self.finish_solution(unicode, fvs_count, true);
                 }
             }
         }
 
         self.set_all_fvs(true);
-        Some(build_solution(full, total, self.slots, false))
+        let full = std::mem::take(&mut self.full);
+        self.finish_solution(full, total, false)
     }
-}
-
-/// Find the minimal-FVS [`Solution`] for a single decomposition path `slots`.
-///
-/// 对单条确定了 `(字母 -> 子字形)` 分配的路径 `slots` 求解严格最少的 FVS 组合并构造 [`Solution`]。
-fn minimize_path_fvs(
-    shaper: &Shaper,
-    slots: Vec<LetterSlot>,
-    has_chachlag: bool,
-    target_shape: &[WrittenUnit],
-    is_unique_path: bool,
-) -> Option<Solution> {
-    FvsMinimizer::new(shaper, slots, has_chachlag, target_shape, is_unique_path).solve()
 }
 
 #[cfg(test)]
@@ -910,23 +1018,23 @@ mod tests {
             .into_iter()
             .find(|p| p.iter().filter(|s| s.pin_fvs.is_some()).count() >= 3)
             .expect("expected path with >= 3 FVS-capable slots");
+        let (full, expected_written) =
+            resolve_path_expected(shaper, &path, false, &target_shape).unwrap();
 
         let exact = FvsMinimizer::with_budget(
             shaper,
             path.clone(),
             false,
-            &target_shape,
-            false,
+            full.clone(),
+            expected_written.clone(),
             EXACT_FVS_SEARCH_MAX_CHECKS,
         )
-        .solve()
-        .unwrap();
+        .solve();
         assert!(!exact.used_greedy_fallback);
         assert_eq!(shaper.shape(&exact.unicode).unwrap(), target_shape);
 
-        let greedy = FvsMinimizer::with_budget(shaper, path, false, &target_shape, false, 1)
-            .solve()
-            .unwrap();
+        let greedy =
+            FvsMinimizer::with_budget(shaper, path, false, full, expected_written, 1).solve();
         assert!(greedy.used_greedy_fallback);
         assert_eq!(shaper.shape(&greedy.unicode).unwrap(), target_shape);
         assert_eq!(greedy.fvs_count, exact.fvs_count);

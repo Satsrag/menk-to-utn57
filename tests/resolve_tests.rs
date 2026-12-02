@@ -14,32 +14,14 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 
-fn expand_test_token_written(raw: &[WrittenUnit], pos: Position) -> Vec<WrittenUnit> {
-    let mut out = Vec::with_capacity(raw.len() + 1);
-    for &u in raw {
-        match (u, pos) {
-            (WrittenUnit::Dd, _) => out.extend_from_slice(&[WrittenUnit::O, WrittenUnit::A]),
-            (WrittenUnit::Cr, _) => out.extend_from_slice(&[WrittenUnit::O, WrittenUnit::O]),
-            (WrittenUnit::H, Position::Medi) => {
-                out.extend_from_slice(&[WrittenUnit::A, WrittenUnit::A]);
-            }
-            (WrittenUnit::Hx, Position::Medi) => {
-                out.extend_from_slice(&[WrittenUnit::N, WrittenUnit::N]);
-            }
-            _ => out.push(u),
-        }
-    }
-    out
-}
-
 fn unicodes(solutions: &[Solution]) -> Vec<&str> {
     solutions.iter().map(|s| s.unicode.as_str()).collect()
 }
 
 #[test]
 fn utn57_variant_table_matches_mongol_norm_shaper() {
-    // Verify all 35 letters (`U+1820..=U+1842`) and 216 variants match `mongol_norm::Shaper` verbatim.
-    // 校验全部 35 个蒙古文 Unicode 字母（`U+1820..=U+1842`）及 216 条变体与 `mongol_norm::Shaper` 完全一致。
+    // Verify all 35 letters (`U+1820..=U+1842`) and 216 raw variants match `mongol_norm::Shaper::trace` verbatim.
+    // 校验全部 35 个蒙古文 Unicode 字母（`U+1820..=U+1842`）及 216 条原始变体与 `mongol_norm::Shaper::trace` 完全一致。
     let shaper = Shaper::new(Locale::Mng);
     let mut total_variants = 0usize;
 
@@ -60,30 +42,31 @@ fn utn57_variant_table_matches_mongol_norm_shaper() {
 
             for var in variants {
                 total_variants += 1;
-                if let Some(fvs) = var.fvs {
+                let sample_with_idx = if let Some(fvs) = var.fvs {
                     let fvs_ch = fvs.as_char();
-                    let (sample, tok_idx) = match pos {
+                    Some(match pos {
                         Position::Isol => (format!("{ch}{fvs_ch}"), 0),
                         Position::Init => (format!("{ch}{fvs_ch}\u{200D}"), 0),
                         Position::Medi => (format!("\u{200D}{ch}{fvs_ch}\u{200D}"), 1),
                         Position::Fina => (format!("\u{200D}{ch}{fvs_ch}"), 1),
-                    };
-                    let details = shaper.shape_detailed(&sample).unwrap();
-                    assert_eq!(
-                        details[tok_idx].written, var.written,
-                        "mismatch for U+{cp:04X} {pos:?} {fvs:?}"
-                    );
+                    })
                 } else if var.default {
-                    let (sample, tok_idx) = match pos {
+                    Some(match pos {
                         Position::Isol => (format!("{ch}"), 0),
                         Position::Init => (format!("{ch}\u{200D}"), 0),
                         Position::Medi => (format!("\u{200D}{ch}\u{200D}"), 1),
                         Position::Fina => (format!("\u{200D}{ch}"), 1),
-                    };
-                    let details = shaper.shape_detailed(&sample).unwrap();
+                    })
+                } else {
+                    None
+                };
+
+                if let Some((sample, tok_idx)) = sample_with_idx {
+                    let trace = shaper.trace(&sample).unwrap();
                     assert_eq!(
-                        details[tok_idx].written, var.written,
-                        "default mismatch for U+{cp:04X} {pos:?}"
+                        trace.written_by_token[tok_idx], var.written,
+                        "raw written mismatch for U+{cp:04X} {pos:?} {:?}",
+                        var.fvs
                     );
                 }
             }
@@ -140,31 +123,31 @@ fn resolves_unique_zero_fvs_and_fvs_words() {
                 ResolvedLetter {
                     letter: 'ᠪ',
                     position: Position::Init,
-                    written: &[WrittenUnit::B],
+                    written: vec![WrittenUnit::B],
                     fvs: None,
                 },
                 ResolvedLetter {
                     letter: 'ᠠ',
                     position: Position::Medi,
-                    written: &[WrittenUnit::A],
+                    written: vec![WrittenUnit::A],
                     fvs: None,
                 },
                 ResolvedLetter {
                     letter: 'ᠢ',
                     position: Position::Medi,
-                    written: &[WrittenUnit::I, WrittenUnit::I],
+                    written: vec![WrittenUnit::I, WrittenUnit::I],
                     fvs: None,
                 },
                 ResolvedLetter {
                     letter: 'ᠨ',
                     position: Position::Fina,
-                    written: &[WrittenUnit::N],
+                    written: vec![WrittenUnit::N],
                     fvs: None,
                 },
                 ResolvedLetter {
                     letter: 'ᠠ',
                     position: Position::Isol,
-                    written: &[WrittenUnit::Aa],
+                    written: vec![WrittenUnit::Aa],
                     fvs: None,
                 },
             ],
@@ -270,25 +253,25 @@ fn enumerates_all_matching_solutions_without_zero_fvs_pruning() {
                     ResolvedLetter {
                         letter: 'ᠨ',
                         position: Position::Init,
-                        written: &[WrittenUnit::N],
+                        written: vec![WrittenUnit::N],
                         fvs: None,
                     },
                     ResolvedLetter {
                         letter: 'ᠠ',
                         position: Position::Medi,
-                        written: &[WrittenUnit::A],
+                        written: vec![WrittenUnit::A],
                         fvs: None,
                     },
                     ResolvedLetter {
                         letter: 'ᠠ',
                         position: Position::Medi,
-                        written: &[WrittenUnit::A, WrittenUnit::A],
+                        written: vec![WrittenUnit::A, WrittenUnit::A],
                         fvs: Some(Fvs::Fvs1),
                     },
                     ResolvedLetter {
                         letter: 'ᠯ',
                         position: Position::Fina,
-                        written: &[WrittenUnit::L],
+                        written: vec![WrittenUnit::L],
                         fvs: None,
                     },
                 ],
@@ -301,25 +284,25 @@ fn enumerates_all_matching_solutions_without_zero_fvs_pruning() {
                     ResolvedLetter {
                         letter: 'ᠨ',
                         position: Position::Init,
-                        written: &[WrittenUnit::N],
+                        written: vec![WrittenUnit::N],
                         fvs: None,
                     },
                     ResolvedLetter {
                         letter: 'ᠠ',
                         position: Position::Medi,
-                        written: &[WrittenUnit::A, WrittenUnit::A],
+                        written: vec![WrittenUnit::A, WrittenUnit::A],
                         fvs: Some(Fvs::Fvs1),
                     },
                     ResolvedLetter {
                         letter: 'ᠠ',
                         position: Position::Medi,
-                        written: &[WrittenUnit::A],
+                        written: vec![WrittenUnit::A],
                         fvs: None,
                     },
                     ResolvedLetter {
                         letter: 'ᠯ',
                         position: Position::Fina,
-                        written: &[WrittenUnit::L],
+                        written: vec![WrittenUnit::L],
                         fvs: None,
                     },
                 ],
@@ -646,17 +629,12 @@ fn optional_local_word_corpus_enumerates_and_verifies_all_solutions() {
                         sol.unicode
                     );
 
-                    // Verify per-letter `ResolvedLetter` details match `Shaper::shape_detailed`.
+                    // Verify per-letter `ResolvedLetter` details match `Shaper::shape_detailed` directly.
                     let details = shaper.shape_detailed(&sol.unicode).unwrap();
                     let actual_letters: Vec<(Position, Vec<WrittenUnit>)> = details
                         .into_iter()
                         .filter(|tok| tok.alias.is_some())
-                        .map(|tok| {
-                            (
-                                tok.position,
-                                expand_test_token_written(&tok.written, tok.position),
-                            )
-                        })
+                        .map(|tok| (tok.position, tok.written))
                         .collect();
                     assert_eq!(actual_letters.len(), sol.letters.len());
                     for (rl, (pos, exp_w)) in sol.letters.iter().zip(actual_letters.iter()) {
@@ -935,4 +913,247 @@ fn menk_word_and_latin_resolution_and_errors_work() {
         menk_word_and_latin_to_unicode("\u{E2FD}\u{E268}", Some("ba")),
         Err(ResolveError::ShapeMismatch)
     );
+}
+
+#[test]
+fn mongol_norm_v05_expansion_rules_align_with_shape_detailed() {
+    // Verify pure-expansion rules E6–E9 in `mongol-norm 0.5.0` resolve cleanly and every
+    // `ResolvedLetter.written` matches `Shaper::shape_detailed` directly without manual expansion.
+    // 校验 `mongol-norm 0.5.0` 的纯展开规则（E6–E9）在求解与多路径校验下均与 `Shaper::shape_detailed` 完全一致。
+    let shaper = Shaper::new(Locale::Mng);
+    let assert_matches_detailed = |sols: &[Solution]| {
+        assert!(!sols.is_empty());
+        for sol in sols {
+            let actual: Vec<(Position, Vec<WrittenUnit>)> = shaper
+                .shape_detailed(&sol.unicode)
+                .unwrap()
+                .into_iter()
+                .filter(|tok| tok.alias.is_some())
+                .map(|tok| (tok.position, tok.written))
+                .collect();
+            assert_eq!(actual.len(), sol.letters.len(), "unicode={:?}", sol.unicode);
+            for (rl, (pos, w)) in sol.letters.iter().zip(actual.iter()) {
+                assert_eq!(rl.position, *pos, "unicode={:?}", sol.unicode);
+                assert_eq!(rl.written, w.as_slice(), "unicode={:?}", sol.unicode);
+            }
+        }
+    };
+
+    // E6: `G:fina -> I + Aa` (both `ᠭ:fina` and `ᠩ:fina` / `ᠩ:isol`)
+    let lg_units = [
+        PositionedWrittenUnit::new(WrittenUnit::L, UnitPosition::Init),
+        PositionedWrittenUnit::new(WrittenUnit::I, UnitPosition::Medi),
+        PositionedWrittenUnit::new(WrittenUnit::Aa, UnitPosition::Fina),
+    ];
+    let lg = written_units_and_letters_to_unicode(&lg_units, "ᠯᠭ").unwrap();
+    assert_eq!(unicodes(&lg), vec!["ᠯᠭ"]);
+    assert_eq!(lg[0].letters[1].written, &[WrittenUnit::I, WrittenUnit::Aa]);
+    assert_matches_detailed(&lg);
+
+    let lie = written_units_and_letters_to_unicode(&lg_units, "ᠯᠢᠡ").unwrap();
+    assert_eq!(unicodes(&lie), vec!["ᠯᠢᠡ\u{180B}"]);
+    assert_eq!(lie[0].letters[1].written, &[WrittenUnit::I]);
+    assert_eq!(lie[0].letters[2].written, &[WrittenUnit::Aa]);
+    assert_matches_detailed(&lie);
+
+    let ng_isol_units = [
+        PositionedWrittenUnit::new(WrittenUnit::A, UnitPosition::Init),
+        PositionedWrittenUnit::new(WrittenUnit::I, UnitPosition::Medi),
+        PositionedWrittenUnit::new(WrittenUnit::Aa, UnitPosition::Fina),
+    ];
+    let ng_isol = written_units_and_letters_to_unicode(&ng_isol_units, "ᠩ").unwrap();
+    assert_eq!(unicodes(&ng_isol), vec!["ᠩ"]);
+    assert_eq!(
+        ng_isol[0].letters[0].written,
+        &[WrittenUnit::A, WrittenUnit::I, WrittenUnit::Aa]
+    );
+    assert_matches_detailed(&ng_isol);
+
+    let ang_units = [
+        PositionedWrittenUnit::new(WrittenUnit::A, UnitPosition::Init),
+        PositionedWrittenUnit::new(WrittenUnit::A, UnitPosition::Medi),
+        PositionedWrittenUnit::new(WrittenUnit::A, UnitPosition::Medi),
+        PositionedWrittenUnit::new(WrittenUnit::I, UnitPosition::Medi),
+        PositionedWrittenUnit::new(WrittenUnit::Aa, UnitPosition::Fina),
+    ];
+    let ang = written_units_and_letters_to_unicode(&ang_units, "ᠠᠩ").unwrap();
+    assert_eq!(unicodes(&ang), vec!["ᠠᠩ"]);
+    assert_eq!(
+        ang[0].letters[1].written,
+        &[WrittenUnit::A, WrittenUnit::I, WrittenUnit::Aa]
+    );
+    assert_matches_detailed(&ang);
+
+    // E7: `B2 -> O + Aa` (`ᠠ᠋ᠪ᠋` vs `ᠣᠠ᠋`)
+    let ab_units = menk_word_to_utn57("\u{E28C}\u{E269}").unwrap();
+    let ab = written_units_and_letters_to_unicode(&ab_units, "ᠠᠪ").unwrap();
+    assert_eq!(unicodes(&ab), vec!["ᠠ\u{180B}ᠪ\u{180B}"]);
+    assert_eq!(ab[0].letters[1].written, &[WrittenUnit::O, WrittenUnit::Aa]);
+    assert_matches_detailed(&ab);
+
+    let oa = written_units_and_letters_to_unicode(&ab_units, "ᠣᠠ").unwrap();
+    assert_eq!(unicodes(&oa), vec!["ᠣᠠ\u{180B}"]);
+    assert_eq!(oa[0].letters[1].written, &[WrittenUnit::Aa]);
+    assert_matches_detailed(&oa);
+
+    // E8: `<bowed> + Aa:fina -> <bowed> + A + Aa` across all 7 bowed units + `ᠩ`, plus multi-path and Chachlag
+    let bowed_cases: &[(&[PositionedWrittenUnit], &str, &str)] = &[
+        (
+            &[
+                PositionedWrittenUnit::new(WrittenUnit::B, UnitPosition::Init),
+                PositionedWrittenUnit::new(WrittenUnit::A, UnitPosition::Medi),
+                PositionedWrittenUnit::new(WrittenUnit::Aa, UnitPosition::Fina),
+            ],
+            "ᠪᠠ",
+            "ᠪᠠ",
+        ),
+        (
+            &[
+                PositionedWrittenUnit::new(WrittenUnit::P, UnitPosition::Init),
+                PositionedWrittenUnit::new(WrittenUnit::A, UnitPosition::Medi),
+                PositionedWrittenUnit::new(WrittenUnit::Aa, UnitPosition::Fina),
+            ],
+            "ᠫᠠ",
+            "ᠫᠠ",
+        ),
+        (
+            &[
+                PositionedWrittenUnit::new(WrittenUnit::F, UnitPosition::Init),
+                PositionedWrittenUnit::new(WrittenUnit::A, UnitPosition::Medi),
+                PositionedWrittenUnit::new(WrittenUnit::Aa, UnitPosition::Fina),
+            ],
+            "ᠹᠠ",
+            "ᠹᠠ",
+        ),
+        (
+            &[
+                PositionedWrittenUnit::new(WrittenUnit::G, UnitPosition::Init),
+                PositionedWrittenUnit::new(WrittenUnit::A, UnitPosition::Medi),
+                PositionedWrittenUnit::new(WrittenUnit::Aa, UnitPosition::Fina),
+            ],
+            "ᠭᠡ",
+            "ᠭᠡ",
+        ),
+        (
+            &[
+                PositionedWrittenUnit::new(WrittenUnit::Gx, UnitPosition::Init),
+                PositionedWrittenUnit::new(WrittenUnit::A, UnitPosition::Medi),
+                PositionedWrittenUnit::new(WrittenUnit::Aa, UnitPosition::Fina),
+            ],
+            "ᠬᠠ",
+            "ᠬ\u{180F}ᠠ\u{180B}",
+        ),
+        (
+            &[
+                PositionedWrittenUnit::new(WrittenUnit::K2, UnitPosition::Init),
+                PositionedWrittenUnit::new(WrittenUnit::A, UnitPosition::Medi),
+                PositionedWrittenUnit::new(WrittenUnit::Aa, UnitPosition::Fina),
+            ],
+            "ᠺᠠ",
+            "ᠺᠠ",
+        ),
+        (
+            &[
+                PositionedWrittenUnit::new(WrittenUnit::K, UnitPosition::Init),
+                PositionedWrittenUnit::new(WrittenUnit::A, UnitPosition::Medi),
+                PositionedWrittenUnit::new(WrittenUnit::Aa, UnitPosition::Fina),
+            ],
+            "ᠻᠠ",
+            "ᠻᠠ",
+        ),
+        (
+            &[
+                PositionedWrittenUnit::new(WrittenUnit::A, UnitPosition::Init),
+                PositionedWrittenUnit::new(WrittenUnit::G, UnitPosition::Medi),
+                PositionedWrittenUnit::new(WrittenUnit::A, UnitPosition::Medi),
+                PositionedWrittenUnit::new(WrittenUnit::Aa, UnitPosition::Fina),
+            ],
+            "ᠩᠠ",
+            "ᠩᠠ\u{180B}",
+        ),
+    ];
+    for &(units, letters, expected) in bowed_cases {
+        let sols = written_units_and_letters_to_unicode(units, letters).unwrap();
+        assert_eq!(unicodes(&sols), vec![expected], "letters={letters:?}");
+        assert_eq!(
+            sols[0].letters.last().unwrap().written,
+            &[WrittenUnit::A, WrittenUnit::Aa]
+        );
+        assert_matches_detailed(&sols);
+    }
+
+    // 3-letter `ᠪᠠᠠ` (`B + A + Aa` without E8) vs 2-letter `ᠪᠠ` (`B + [A, Aa]` with E8)
+    let ba_units = menk_word_to_utn57("\u{E2C1}\u{E26B}").unwrap();
+    let baa = written_units_and_letters_to_unicode(&ba_units, "ᠪᠠᠠ").unwrap();
+    assert_eq!(unicodes(&baa), vec!["ᠪᠠᠠ\u{180B}"]);
+    assert_eq!(baa[0].letters[1].written, &[WrittenUnit::A]);
+    assert_eq!(baa[0].letters[2].written, &[WrittenUnit::Aa]);
+    assert_matches_detailed(&baa);
+
+    // Multi-path word ending with E8 (`!is_unique_path` exercises `shape_detailed` check on E8 tail)
+    let aaba_units = [
+        PositionedWrittenUnit::new(WrittenUnit::A, UnitPosition::Init),
+        PositionedWrittenUnit::new(WrittenUnit::A, UnitPosition::Medi),
+        PositionedWrittenUnit::new(WrittenUnit::A, UnitPosition::Medi),
+        PositionedWrittenUnit::new(WrittenUnit::B, UnitPosition::Medi),
+        PositionedWrittenUnit::new(WrittenUnit::A, UnitPosition::Medi),
+        PositionedWrittenUnit::new(WrittenUnit::Aa, UnitPosition::Fina),
+    ];
+    let aaba = written_units_and_letters_to_unicode(&aaba_units, "ᠠᠠᠪᠠ").unwrap();
+    assert_eq!(unicodes(&aaba), vec!["ᠠᠠᠪᠠ", "ᠠ\u{180B}ᠠ\u{180B}ᠪᠠ"]);
+    for sol in &aaba {
+        assert_eq!(sol.letters[3].written, &[WrittenUnit::A, WrittenUnit::Aa]);
+    }
+    assert_matches_detailed(&aaba);
+
+    // Chachlag stem ending with E8 (`ᠪᠠ᠎ᠠ`)
+    let ba_chachlag_units = [
+        PositionedWrittenUnit::new(WrittenUnit::B, UnitPosition::Init),
+        PositionedWrittenUnit::new(WrittenUnit::A, UnitPosition::Medi),
+        PositionedWrittenUnit::new(WrittenUnit::Aa, UnitPosition::Fina),
+        PositionedWrittenUnit::new(WrittenUnit::Aa, UnitPosition::Isol),
+    ];
+    let ba_chachlag = written_units_and_letters_to_unicode(&ba_chachlag_units, "ᠪᠠᠠ").unwrap();
+    assert_eq!(unicodes(&ba_chachlag), vec!["ᠪᠠ\u{180E}ᠠ"]);
+    assert_eq!(
+        ba_chachlag[0].letters[1].written,
+        &[WrittenUnit::A, WrittenUnit::Aa]
+    );
+    assert_eq!(ba_chachlag[0].letters[2].written, &[WrittenUnit::Aa]);
+    assert_matches_detailed(&ba_chachlag);
+
+    // E9: `A:isol -> A + Aa` (`ᠡ`, `ᠠ᠋`, `ᠨ᠋` vs 2-letter `ᠡᠠ᠋`)
+    let a_isol_units = [PositionedWrittenUnit::new(
+        WrittenUnit::A,
+        UnitPosition::Isol,
+    )];
+    let e_isol = written_units_and_letters_to_unicode(&a_isol_units, "ᠡ").unwrap();
+    assert_eq!(unicodes(&e_isol), vec!["ᠡ"]);
+    assert_eq!(
+        e_isol[0].letters[0].written,
+        &[WrittenUnit::A, WrittenUnit::Aa]
+    );
+    assert_matches_detailed(&e_isol);
+
+    let a_isol = written_units_and_letters_to_unicode(&a_isol_units, "ᠠ").unwrap();
+    assert_eq!(unicodes(&a_isol), vec!["ᠠ\u{180B}"]);
+    assert_eq!(
+        a_isol[0].letters[0].written,
+        &[WrittenUnit::A, WrittenUnit::Aa]
+    );
+    assert_matches_detailed(&a_isol);
+
+    let n_isol = written_units_and_letters_to_unicode(&a_isol_units, "ᠨ").unwrap();
+    assert_eq!(unicodes(&n_isol), vec!["ᠨ\u{180B}"]);
+    assert_eq!(
+        n_isol[0].letters[0].written,
+        &[WrittenUnit::A, WrittenUnit::Aa]
+    );
+    assert_matches_detailed(&n_isol);
+
+    let ea = written_units_and_letters_to_unicode(&a_isol_units, "ᠡᠠ").unwrap();
+    assert_eq!(unicodes(&ea), vec!["ᠡᠠ\u{180B}"]);
+    assert_eq!(ea[0].letters[0].written, &[WrittenUnit::A]);
+    assert_eq!(ea[0].letters[1].written, &[WrittenUnit::Aa]);
+    assert_matches_detailed(&ea);
 }

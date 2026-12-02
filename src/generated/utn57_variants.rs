@@ -14,9 +14,6 @@ pub struct LetterVariant {
     /// Raw UTN #57 written units (`MNG.json`).
     /// 原始 UTN #57 书写单元序列（对应 `MNG.json`）。
     pub written: &'static [WrittenUnit],
-    /// Written units with single-unit duplicates (`Dd`, `Cr`, medial `H`/`Hx`) expanded to match [`mongol_norm::Shaper::shape`].
-    /// 展开单单元同形异码（`Dd`、`Cr`、词中 `H`/`Hx`）后的书写单元序列，与 [`mongol_norm::Shaper::shape`] 对齐。
-    pub expanded_written: &'static [WrittenUnit],
     /// Whether this variant is the context-free default at this position.
     /// 是否为该位置下的无上下文默认变体。
     pub default: bool,
@@ -32,19 +29,16 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::Aa],
-                expanded_written: &[WrittenUnit::Aa],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs3),
                 written: &[WrittenUnit::A, WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::A],
                 default: true,
             },
         ],
@@ -53,13 +47,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::A, WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::A],
                 default: true,
             },
         ],
@@ -68,13 +60,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::A, WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::A],
                 default: false,
             },
         ],
@@ -83,13 +73,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::Aa],
-                expanded_written: &[WrittenUnit::Aa],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A],
                 default: true,
             },
         ],
@@ -98,13 +86,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::Aa],
-                expanded_written: &[WrittenUnit::Aa],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A],
                 default: true,
             },
         ],
@@ -113,13 +99,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::A, WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::A],
                 default: false,
             },
         ],
@@ -128,7 +112,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A],
                 default: true,
             },
         ],
@@ -137,13 +120,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::Aa],
-                expanded_written: &[WrittenUnit::Aa],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A],
                 default: true,
             },
         ],
@@ -152,19 +133,16 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::Ix],
-                expanded_written: &[WrittenUnit::Ix],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs3),
                 written: &[WrittenUnit::A, WrittenUnit::I],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::I],
                 default: true,
             },
         ],
@@ -173,13 +151,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::A, WrittenUnit::I],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::I],
                 default: true,
             },
         ],
@@ -188,19 +164,16 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::A, WrittenUnit::I],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::I],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::I, WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I, WrittenUnit::I],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs3),
                 written: &[WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I],
                 default: true,
             },
         ],
@@ -209,7 +182,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I],
                 default: true,
             },
         ],
@@ -218,7 +190,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::A, WrittenUnit::O],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::O],
                 default: true,
             },
         ],
@@ -227,7 +198,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::A, WrittenUnit::O],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::O],
                 default: true,
             },
         ],
@@ -236,13 +206,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::O],
-                expanded_written: &[WrittenUnit::O],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::A, WrittenUnit::O],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::O],
                 default: false,
             },
         ],
@@ -251,13 +219,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::O],
-                expanded_written: &[WrittenUnit::O],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::U],
-                expanded_written: &[WrittenUnit::U],
                 default: true,
             },
         ],
@@ -266,19 +232,16 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::U],
-                expanded_written: &[WrittenUnit::U],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::Ux],
-                expanded_written: &[WrittenUnit::Ux],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs3),
                 written: &[WrittenUnit::A, WrittenUnit::O],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::O],
                 default: true,
             },
         ],
@@ -287,13 +250,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::O],
-                expanded_written: &[WrittenUnit::O],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::A, WrittenUnit::O],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::O],
                 default: true,
             },
         ],
@@ -302,13 +263,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::O],
-                expanded_written: &[WrittenUnit::O],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::A, WrittenUnit::O],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::O],
                 default: false,
             },
         ],
@@ -317,13 +276,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::O],
-                expanded_written: &[WrittenUnit::O],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::U],
-                expanded_written: &[WrittenUnit::U],
                 default: true,
             },
         ],
@@ -332,13 +289,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::A, WrittenUnit::Ue],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::Ue],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::A, WrittenUnit::U],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::U],
                 default: false,
             },
         ],
@@ -347,7 +302,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::A, WrittenUnit::O, WrittenUnit::I],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::O, WrittenUnit::I],
                 default: true,
             },
         ],
@@ -356,19 +310,16 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::O, WrittenUnit::I],
-                expanded_written: &[WrittenUnit::O, WrittenUnit::I],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::A, WrittenUnit::O, WrittenUnit::I],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::O, WrittenUnit::I],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs3),
                 written: &[WrittenUnit::O],
-                expanded_written: &[WrittenUnit::O],
                 default: true,
             },
         ],
@@ -377,19 +328,16 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::Ue],
-                expanded_written: &[WrittenUnit::Ue],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::O],
-                expanded_written: &[WrittenUnit::O],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs3),
                 written: &[WrittenUnit::U],
-                expanded_written: &[WrittenUnit::U],
                 default: true,
             },
         ],
@@ -398,25 +346,21 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::A, WrittenUnit::Ue],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::Ue],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::A, WrittenUnit::U],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::U],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::U],
-                expanded_written: &[WrittenUnit::U],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs3),
                 written: &[WrittenUnit::Ux],
-                expanded_written: &[WrittenUnit::Ux],
                 default: false,
             },
         ],
@@ -425,13 +369,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::O],
-                expanded_written: &[WrittenUnit::O],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::A, WrittenUnit::O, WrittenUnit::I],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::O, WrittenUnit::I],
                 default: true,
             },
         ],
@@ -440,19 +382,16 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::O, WrittenUnit::I],
-                expanded_written: &[WrittenUnit::O, WrittenUnit::I],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::A, WrittenUnit::O, WrittenUnit::I],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::O, WrittenUnit::I],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs3),
                 written: &[WrittenUnit::O],
-                expanded_written: &[WrittenUnit::O],
                 default: true,
             },
         ],
@@ -461,19 +400,16 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::Ue],
-                expanded_written: &[WrittenUnit::Ue],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::O],
-                expanded_written: &[WrittenUnit::O],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs3),
                 written: &[WrittenUnit::U],
-                expanded_written: &[WrittenUnit::U],
                 default: true,
             },
         ],
@@ -482,7 +418,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::A, WrittenUnit::W],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::W],
                 default: true,
             },
         ],
@@ -491,7 +426,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::A, WrittenUnit::W],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::W],
                 default: true,
             },
         ],
@@ -500,7 +434,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::W],
-                expanded_written: &[WrittenUnit::W],
                 default: true,
             },
         ],
@@ -509,7 +442,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::W],
-                expanded_written: &[WrittenUnit::W],
                 default: true,
             },
         ],
@@ -518,13 +450,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::N],
-                expanded_written: &[WrittenUnit::N],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A],
                 default: false,
             },
         ],
@@ -533,13 +463,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::N],
-                expanded_written: &[WrittenUnit::N],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A],
                 default: false,
             },
         ],
@@ -548,13 +476,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::N],
-                expanded_written: &[WrittenUnit::N],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A],
                 default: true,
             },
         ],
@@ -563,13 +489,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::N],
-                expanded_written: &[WrittenUnit::N],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A],
                 default: true,
             },
         ],
@@ -578,7 +502,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::A, WrittenUnit::G],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::G],
                 default: true,
             },
         ],
@@ -587,7 +510,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::A, WrittenUnit::G],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::G],
                 default: true,
             },
         ],
@@ -596,7 +518,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::A, WrittenUnit::G],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::G],
                 default: true,
             },
         ],
@@ -605,7 +526,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::A, WrittenUnit::G],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::G],
                 default: true,
             },
         ],
@@ -614,7 +534,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::B],
-                expanded_written: &[WrittenUnit::B],
                 default: true,
             },
         ],
@@ -623,7 +542,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::B],
-                expanded_written: &[WrittenUnit::B],
                 default: true,
             },
         ],
@@ -632,7 +550,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::B],
-                expanded_written: &[WrittenUnit::B],
                 default: true,
             },
         ],
@@ -641,13 +558,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::B],
-                expanded_written: &[WrittenUnit::B],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::B2],
-                expanded_written: &[WrittenUnit::B2],
                 default: false,
             },
         ],
@@ -656,7 +571,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::P],
-                expanded_written: &[WrittenUnit::P],
                 default: true,
             },
         ],
@@ -665,7 +579,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::P],
-                expanded_written: &[WrittenUnit::P],
                 default: true,
             },
         ],
@@ -674,7 +587,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::P],
-                expanded_written: &[WrittenUnit::P],
                 default: true,
             },
         ],
@@ -683,7 +595,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::P],
-                expanded_written: &[WrittenUnit::P],
                 default: true,
             },
         ],
@@ -692,25 +603,21 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::H],
-                expanded_written: &[WrittenUnit::H],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::Hx],
-                expanded_written: &[WrittenUnit::Hx],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::G],
-                expanded_written: &[WrittenUnit::G],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs4),
                 written: &[WrittenUnit::Gx],
-                expanded_written: &[WrittenUnit::Gx],
                 default: false,
             },
         ],
@@ -719,25 +626,21 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::Hx],
-                expanded_written: &[WrittenUnit::Hx],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::G],
-                expanded_written: &[WrittenUnit::G],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs3),
                 written: &[WrittenUnit::H],
-                expanded_written: &[WrittenUnit::H],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs4),
                 written: &[WrittenUnit::Gx],
-                expanded_written: &[WrittenUnit::Gx],
                 default: false,
             },
         ],
@@ -746,25 +649,21 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::Hx],
-                expanded_written: &[WrittenUnit::N, WrittenUnit::N],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::G],
-                expanded_written: &[WrittenUnit::G],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs3),
                 written: &[WrittenUnit::H],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::A],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs4),
                 written: &[WrittenUnit::Gx],
-                expanded_written: &[WrittenUnit::Gx],
                 default: false,
             },
         ],
@@ -773,13 +672,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::H],
-                expanded_written: &[WrittenUnit::H],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::Hx],
-                expanded_written: &[WrittenUnit::Hx],
                 default: false,
             },
         ],
@@ -788,25 +685,21 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Hx],
-                expanded_written: &[WrittenUnit::Hx],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::H],
-                expanded_written: &[WrittenUnit::H],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::G],
-                expanded_written: &[WrittenUnit::G],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs4),
                 written: &[WrittenUnit::Gx],
-                expanded_written: &[WrittenUnit::Gx],
                 default: false,
             },
         ],
@@ -815,25 +708,21 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::H],
-                expanded_written: &[WrittenUnit::H],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::G],
-                expanded_written: &[WrittenUnit::G],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs3),
                 written: &[WrittenUnit::Hx],
-                expanded_written: &[WrittenUnit::Hx],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs4),
                 written: &[WrittenUnit::Gx],
-                expanded_written: &[WrittenUnit::Gx],
                 default: false,
             },
         ],
@@ -842,25 +731,21 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::Hx],
-                expanded_written: &[WrittenUnit::N, WrittenUnit::N],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::G],
-                expanded_written: &[WrittenUnit::G],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs3),
                 written: &[WrittenUnit::H],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::A],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs4),
                 written: &[WrittenUnit::Gx],
-                expanded_written: &[WrittenUnit::Gx],
                 default: false,
             },
         ],
@@ -869,19 +754,16 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::H],
-                expanded_written: &[WrittenUnit::H],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::G],
-                expanded_written: &[WrittenUnit::G],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs3),
                 written: &[WrittenUnit::Hx],
-                expanded_written: &[WrittenUnit::Hx],
                 default: false,
             },
         ],
@@ -890,7 +772,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::M],
-                expanded_written: &[WrittenUnit::M],
                 default: true,
             },
         ],
@@ -899,7 +780,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::M],
-                expanded_written: &[WrittenUnit::M],
                 default: true,
             },
         ],
@@ -908,7 +788,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::M],
-                expanded_written: &[WrittenUnit::M],
                 default: true,
             },
         ],
@@ -917,7 +796,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::M],
-                expanded_written: &[WrittenUnit::M],
                 default: true,
             },
         ],
@@ -926,7 +804,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::L],
-                expanded_written: &[WrittenUnit::L],
                 default: true,
             },
         ],
@@ -935,7 +812,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::L],
-                expanded_written: &[WrittenUnit::L],
                 default: true,
             },
         ],
@@ -944,7 +820,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::L],
-                expanded_written: &[WrittenUnit::L],
                 default: true,
             },
         ],
@@ -953,7 +828,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::L],
-                expanded_written: &[WrittenUnit::L],
                 default: true,
             },
         ],
@@ -962,7 +836,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::S],
-                expanded_written: &[WrittenUnit::S],
                 default: true,
             },
         ],
@@ -971,7 +844,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::S],
-                expanded_written: &[WrittenUnit::S],
                 default: true,
             },
         ],
@@ -980,7 +852,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::S],
-                expanded_written: &[WrittenUnit::S],
                 default: true,
             },
         ],
@@ -989,13 +860,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::S],
-                expanded_written: &[WrittenUnit::S],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::Sz],
-                expanded_written: &[WrittenUnit::Sz],
                 default: false,
             },
         ],
@@ -1004,13 +873,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Sh],
-                expanded_written: &[WrittenUnit::Sh],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::S],
-                expanded_written: &[WrittenUnit::S],
                 default: false,
             },
         ],
@@ -1019,13 +886,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::S],
-                expanded_written: &[WrittenUnit::S],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::Sh],
-                expanded_written: &[WrittenUnit::Sh],
                 default: true,
             },
         ],
@@ -1034,13 +899,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::S],
-                expanded_written: &[WrittenUnit::S],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::Sh],
-                expanded_written: &[WrittenUnit::Sh],
                 default: true,
             },
         ],
@@ -1049,7 +912,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Sh],
-                expanded_written: &[WrittenUnit::Sh],
                 default: true,
             },
         ],
@@ -1058,7 +920,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::T],
-                expanded_written: &[WrittenUnit::T],
                 default: true,
             },
         ],
@@ -1067,7 +928,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::T],
-                expanded_written: &[WrittenUnit::T],
                 default: true,
             },
         ],
@@ -1076,13 +936,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::T],
-                expanded_written: &[WrittenUnit::T],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::D],
-                expanded_written: &[WrittenUnit::D],
                 default: true,
             },
         ],
@@ -1091,7 +949,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::T],
-                expanded_written: &[WrittenUnit::T],
                 default: true,
             },
         ],
@@ -1100,13 +957,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::D],
-                expanded_written: &[WrittenUnit::D],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::T],
-                expanded_written: &[WrittenUnit::T],
                 default: false,
             },
         ],
@@ -1115,13 +970,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::D],
-                expanded_written: &[WrittenUnit::D],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::T],
-                expanded_written: &[WrittenUnit::T],
                 default: true,
             },
         ],
@@ -1130,13 +983,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::D],
-                expanded_written: &[WrittenUnit::D],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::Dd],
-                expanded_written: &[WrittenUnit::O, WrittenUnit::A],
                 default: true,
             },
         ],
@@ -1145,13 +996,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Dd],
-                expanded_written: &[WrittenUnit::O, WrittenUnit::A],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::D],
-                expanded_written: &[WrittenUnit::D],
                 default: false,
             },
         ],
@@ -1160,7 +1009,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Ch],
-                expanded_written: &[WrittenUnit::Ch],
                 default: true,
             },
         ],
@@ -1169,7 +1017,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Ch],
-                expanded_written: &[WrittenUnit::Ch],
                 default: true,
             },
         ],
@@ -1178,7 +1025,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Ch],
-                expanded_written: &[WrittenUnit::Ch],
                 default: true,
             },
         ],
@@ -1187,7 +1033,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Ch],
-                expanded_written: &[WrittenUnit::Ch],
                 default: true,
             },
         ],
@@ -1196,13 +1041,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I],
                 default: false,
             },
         ],
@@ -1211,7 +1054,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I],
                 default: true,
             },
         ],
@@ -1220,7 +1062,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::J],
-                expanded_written: &[WrittenUnit::J],
                 default: true,
             },
         ],
@@ -1229,13 +1070,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::J],
-                expanded_written: &[WrittenUnit::J],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I],
                 default: false,
             },
         ],
@@ -1244,13 +1083,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Y],
-                expanded_written: &[WrittenUnit::Y],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I],
                 default: false,
             },
         ],
@@ -1259,13 +1096,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::Y],
-                expanded_written: &[WrittenUnit::Y],
                 default: true,
             },
         ],
@@ -1274,19 +1109,16 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs2),
                 written: &[WrittenUnit::I, WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I, WrittenUnit::I],
                 default: false,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs3),
                 written: &[WrittenUnit::Y],
-                expanded_written: &[WrittenUnit::Y],
                 default: true,
             },
         ],
@@ -1295,7 +1127,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I],
                 default: true,
             },
         ],
@@ -1304,7 +1135,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::R],
-                expanded_written: &[WrittenUnit::R],
                 default: true,
             },
         ],
@@ -1313,7 +1143,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::R],
-                expanded_written: &[WrittenUnit::R],
                 default: true,
             },
         ],
@@ -1322,7 +1151,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::R],
-                expanded_written: &[WrittenUnit::R],
                 default: true,
             },
         ],
@@ -1331,7 +1159,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::R],
-                expanded_written: &[WrittenUnit::R],
                 default: true,
             },
         ],
@@ -1340,7 +1167,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::W],
-                expanded_written: &[WrittenUnit::W],
                 default: true,
             },
         ],
@@ -1349,7 +1175,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::W],
-                expanded_written: &[WrittenUnit::W],
                 default: true,
             },
         ],
@@ -1358,13 +1183,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::W],
-                expanded_written: &[WrittenUnit::W],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::O],
-                expanded_written: &[WrittenUnit::O],
                 default: false,
             },
         ],
@@ -1373,13 +1196,11 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::W],
-                expanded_written: &[WrittenUnit::W],
                 default: true,
             },
             LetterVariant {
                 fvs: Some(Fvs::Fvs1),
                 written: &[WrittenUnit::U],
-                expanded_written: &[WrittenUnit::U],
                 default: false,
             },
         ],
@@ -1388,7 +1209,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::F],
-                expanded_written: &[WrittenUnit::F],
                 default: true,
             },
         ],
@@ -1397,7 +1217,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::F],
-                expanded_written: &[WrittenUnit::F],
                 default: true,
             },
         ],
@@ -1406,7 +1225,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::F],
-                expanded_written: &[WrittenUnit::F],
                 default: true,
             },
         ],
@@ -1415,7 +1233,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::F],
-                expanded_written: &[WrittenUnit::F],
                 default: true,
             },
         ],
@@ -1424,7 +1241,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::K2],
-                expanded_written: &[WrittenUnit::K2],
                 default: true,
             },
         ],
@@ -1433,7 +1249,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::K2],
-                expanded_written: &[WrittenUnit::K2],
                 default: true,
             },
         ],
@@ -1442,7 +1257,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::K2],
-                expanded_written: &[WrittenUnit::K2],
                 default: true,
             },
         ],
@@ -1451,7 +1265,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::K2],
-                expanded_written: &[WrittenUnit::K2],
                 default: true,
             },
         ],
@@ -1460,7 +1273,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::K],
-                expanded_written: &[WrittenUnit::K],
                 default: true,
             },
         ],
@@ -1469,7 +1281,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::K],
-                expanded_written: &[WrittenUnit::K],
                 default: true,
             },
         ],
@@ -1478,7 +1289,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::K],
-                expanded_written: &[WrittenUnit::K],
                 default: true,
             },
         ],
@@ -1487,7 +1297,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::K],
-                expanded_written: &[WrittenUnit::K],
                 default: true,
             },
         ],
@@ -1496,7 +1305,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::C],
-                expanded_written: &[WrittenUnit::C],
                 default: true,
             },
         ],
@@ -1505,7 +1313,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::C],
-                expanded_written: &[WrittenUnit::C],
                 default: true,
             },
         ],
@@ -1514,7 +1321,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::C],
-                expanded_written: &[WrittenUnit::C],
                 default: true,
             },
         ],
@@ -1523,7 +1329,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::C],
-                expanded_written: &[WrittenUnit::C],
                 default: true,
             },
         ],
@@ -1532,7 +1337,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Z],
-                expanded_written: &[WrittenUnit::Z],
                 default: true,
             },
         ],
@@ -1541,7 +1345,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Z],
-                expanded_written: &[WrittenUnit::Z],
                 default: true,
             },
         ],
@@ -1550,7 +1353,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Z],
-                expanded_written: &[WrittenUnit::Z],
                 default: true,
             },
         ],
@@ -1559,7 +1361,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Z],
-                expanded_written: &[WrittenUnit::Z],
                 default: true,
             },
         ],
@@ -1568,7 +1369,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::A, WrittenUnit::Hr],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::Hr],
                 default: true,
             },
         ],
@@ -1577,7 +1377,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::A, WrittenUnit::Hr],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::Hr],
                 default: true,
             },
         ],
@@ -1586,7 +1385,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Hr],
-                expanded_written: &[WrittenUnit::Hr],
                 default: true,
             },
         ],
@@ -1595,7 +1393,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Hr],
-                expanded_written: &[WrittenUnit::Hr],
                 default: true,
             },
         ],
@@ -1604,7 +1401,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Rh],
-                expanded_written: &[WrittenUnit::Rh],
                 default: true,
             },
         ],
@@ -1613,7 +1409,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Rh],
-                expanded_written: &[WrittenUnit::Rh],
                 default: true,
             },
         ],
@@ -1622,7 +1417,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Rh],
-                expanded_written: &[WrittenUnit::Rh],
                 default: true,
             },
         ],
@@ -1631,7 +1425,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Rh],
-                expanded_written: &[WrittenUnit::Rh],
                 default: true,
             },
         ],
@@ -1640,7 +1433,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::L, WrittenUnit::Hr],
-                expanded_written: &[WrittenUnit::L, WrittenUnit::Hr],
                 default: true,
             },
         ],
@@ -1649,7 +1441,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::L, WrittenUnit::Hr],
-                expanded_written: &[WrittenUnit::L, WrittenUnit::Hr],
                 default: true,
             },
         ],
@@ -1658,7 +1449,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::L, WrittenUnit::Hr],
-                expanded_written: &[WrittenUnit::L, WrittenUnit::Hr],
                 default: true,
             },
         ],
@@ -1667,7 +1457,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::L, WrittenUnit::Hr],
-                expanded_written: &[WrittenUnit::L, WrittenUnit::Hr],
                 default: true,
             },
         ],
@@ -1676,7 +1465,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Zr],
-                expanded_written: &[WrittenUnit::Zr],
                 default: true,
             },
         ],
@@ -1685,7 +1473,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Zr],
-                expanded_written: &[WrittenUnit::Zr],
                 default: true,
             },
         ],
@@ -1694,7 +1481,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Zr],
-                expanded_written: &[WrittenUnit::Zr],
                 default: true,
             },
         ],
@@ -1703,7 +1489,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Zr],
-                expanded_written: &[WrittenUnit::Zr],
                 default: true,
             },
         ],
@@ -1712,7 +1497,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Cr],
-                expanded_written: &[WrittenUnit::O, WrittenUnit::O],
                 default: true,
             },
         ],
@@ -1721,7 +1505,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Cr],
-                expanded_written: &[WrittenUnit::O, WrittenUnit::O],
                 default: true,
             },
         ],
@@ -1730,7 +1513,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Cr],
-                expanded_written: &[WrittenUnit::O, WrittenUnit::O],
                 default: true,
             },
         ],
@@ -1739,1730 +1521,6 @@ pub const fn utn57_letter_variants(letter: char, position: Position) -> &'static
             LetterVariant {
                 fvs: None,
                 written: &[WrittenUnit::Cr],
-                expanded_written: &[WrittenUnit::O, WrittenUnit::O],
-                default: true,
-            },
-        ],
-        _ => &[],
-    }
-}
-
-/// Deduplicated candidate variants per `(letter, position)`, preferring explicit `Some(Fvs)` so
-/// every distinct `expanded_written` shape can be pinned before redundant-FVS stripping.
-///
-/// 按 `expanded_written` 去重后的候选变体表（优先保留带显式 `Some(Fvs)` 的条目以便锁定字形，随后再剥离冗余 FVS）。
-pub(crate) const fn utn57_pinning_variants(
-    letter: char,
-    position: Position,
-) -> &'static [LetterVariant] {
-    match (letter, position) {
-        ('ᠠ', Position::Isol) => &[
-            // U+1820 (a, A)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs3),
-                written: &[WrittenUnit::A, WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::A],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A],
-                default: false,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::Aa],
-                expanded_written: &[WrittenUnit::Aa],
-                default: false,
-            },
-        ],
-        ('ᠠ', Position::Init) => &[
-            // U+1820 (a, A)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::A, WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::A],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A],
-                default: false,
-            },
-        ],
-        ('ᠠ', Position::Medi) => &[
-            // U+1820 (a, A)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::A, WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::A],
-                default: false,
-            },
-        ],
-        ('ᠠ', Position::Fina) => &[
-            // U+1820 (a, A)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::Aa],
-                expanded_written: &[WrittenUnit::Aa],
-                default: false,
-            },
-        ],
-        ('ᠡ', Position::Isol) => &[
-            // U+1821 (e, E)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::Aa],
-                expanded_written: &[WrittenUnit::Aa],
-                default: false,
-            },
-        ],
-        ('ᠡ', Position::Init) => &[
-            // U+1821 (e, E)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::A, WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::A],
-                default: false,
-            },
-        ],
-        ('ᠡ', Position::Medi) => &[
-            // U+1821 (e, E)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A],
-                default: true,
-            },
-        ],
-        ('ᠡ', Position::Fina) => &[
-            // U+1821 (e, E)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::Aa],
-                expanded_written: &[WrittenUnit::Aa],
-                default: false,
-            },
-        ],
-        ('ᠢ', Position::Isol) => &[
-            // U+1822 (i, I)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs3),
-                written: &[WrittenUnit::A, WrittenUnit::I],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::I],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I],
-                default: false,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::Ix],
-                expanded_written: &[WrittenUnit::Ix],
-                default: false,
-            },
-        ],
-        ('ᠢ', Position::Init) => &[
-            // U+1822 (i, I)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::A, WrittenUnit::I],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::I],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I],
-                default: false,
-            },
-        ],
-        ('ᠢ', Position::Medi) => &[
-            // U+1822 (i, I)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs3),
-                written: &[WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::A, WrittenUnit::I],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::I],
-                default: false,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::I, WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I, WrittenUnit::I],
-                default: false,
-            },
-        ],
-        ('ᠢ', Position::Fina) => &[
-            // U+1822 (i, I)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I],
-                default: true,
-            },
-        ],
-        ('ᠣ', Position::Isol) => &[
-            // U+1823 (o, O)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::A, WrittenUnit::O],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::O],
-                default: true,
-            },
-        ],
-        ('ᠣ', Position::Init) => &[
-            // U+1823 (o, O)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::A, WrittenUnit::O],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::O],
-                default: true,
-            },
-        ],
-        ('ᠣ', Position::Medi) => &[
-            // U+1823 (o, O)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::O],
-                expanded_written: &[WrittenUnit::O],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::A, WrittenUnit::O],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::O],
-                default: false,
-            },
-        ],
-        ('ᠣ', Position::Fina) => &[
-            // U+1823 (o, O)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::U],
-                expanded_written: &[WrittenUnit::U],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::O],
-                expanded_written: &[WrittenUnit::O],
-                default: false,
-            },
-        ],
-        ('ᠤ', Position::Isol) => &[
-            // U+1824 (u, U)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs3),
-                written: &[WrittenUnit::A, WrittenUnit::O],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::O],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::U],
-                expanded_written: &[WrittenUnit::U],
-                default: false,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::Ux],
-                expanded_written: &[WrittenUnit::Ux],
-                default: false,
-            },
-        ],
-        ('ᠤ', Position::Init) => &[
-            // U+1824 (u, U)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::A, WrittenUnit::O],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::O],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::O],
-                expanded_written: &[WrittenUnit::O],
-                default: false,
-            },
-        ],
-        ('ᠤ', Position::Medi) => &[
-            // U+1824 (u, U)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::O],
-                expanded_written: &[WrittenUnit::O],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::A, WrittenUnit::O],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::O],
-                default: false,
-            },
-        ],
-        ('ᠤ', Position::Fina) => &[
-            // U+1824 (u, U)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::U],
-                expanded_written: &[WrittenUnit::U],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::O],
-                expanded_written: &[WrittenUnit::O],
-                default: false,
-            },
-        ],
-        ('ᠥ', Position::Isol) => &[
-            // U+1825 (ɵ, Oe)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::A, WrittenUnit::Ue],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::Ue],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::A, WrittenUnit::U],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::U],
-                default: false,
-            },
-        ],
-        ('ᠥ', Position::Init) => &[
-            // U+1825 (ɵ, Oe)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::A, WrittenUnit::O, WrittenUnit::I],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::O, WrittenUnit::I],
-                default: true,
-            },
-        ],
-        ('ᠥ', Position::Medi) => &[
-            // U+1825 (ɵ, Oe)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs3),
-                written: &[WrittenUnit::O],
-                expanded_written: &[WrittenUnit::O],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::O, WrittenUnit::I],
-                expanded_written: &[WrittenUnit::O, WrittenUnit::I],
-                default: false,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::A, WrittenUnit::O, WrittenUnit::I],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::O, WrittenUnit::I],
-                default: false,
-            },
-        ],
-        ('ᠥ', Position::Fina) => &[
-            // U+1825 (ɵ, Oe)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs3),
-                written: &[WrittenUnit::U],
-                expanded_written: &[WrittenUnit::U],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::Ue],
-                expanded_written: &[WrittenUnit::Ue],
-                default: false,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::O],
-                expanded_written: &[WrittenUnit::O],
-                default: false,
-            },
-        ],
-        ('ᠦ', Position::Isol) => &[
-            // U+1826 (ʉ, Ue)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::A, WrittenUnit::Ue],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::Ue],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::A, WrittenUnit::U],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::U],
-                default: false,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::U],
-                expanded_written: &[WrittenUnit::U],
-                default: false,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs3),
-                written: &[WrittenUnit::Ux],
-                expanded_written: &[WrittenUnit::Ux],
-                default: false,
-            },
-        ],
-        ('ᠦ', Position::Init) => &[
-            // U+1826 (ʉ, Ue)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::A, WrittenUnit::O, WrittenUnit::I],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::O, WrittenUnit::I],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::O],
-                expanded_written: &[WrittenUnit::O],
-                default: false,
-            },
-        ],
-        ('ᠦ', Position::Medi) => &[
-            // U+1826 (ʉ, Ue)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs3),
-                written: &[WrittenUnit::O],
-                expanded_written: &[WrittenUnit::O],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::O, WrittenUnit::I],
-                expanded_written: &[WrittenUnit::O, WrittenUnit::I],
-                default: false,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::A, WrittenUnit::O, WrittenUnit::I],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::O, WrittenUnit::I],
-                default: false,
-            },
-        ],
-        ('ᠦ', Position::Fina) => &[
-            // U+1826 (ʉ, Ue)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs3),
-                written: &[WrittenUnit::U],
-                expanded_written: &[WrittenUnit::U],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::Ue],
-                expanded_written: &[WrittenUnit::Ue],
-                default: false,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::O],
-                expanded_written: &[WrittenUnit::O],
-                default: false,
-            },
-        ],
-        ('ᠧ', Position::Isol) => &[
-            // U+1827 (ë, Ee)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::A, WrittenUnit::W],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::W],
-                default: true,
-            },
-        ],
-        ('ᠧ', Position::Init) => &[
-            // U+1827 (ë, Ee)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::A, WrittenUnit::W],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::W],
-                default: true,
-            },
-        ],
-        ('ᠧ', Position::Medi) => &[
-            // U+1827 (ë, Ee)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::W],
-                expanded_written: &[WrittenUnit::W],
-                default: true,
-            },
-        ],
-        ('ᠧ', Position::Fina) => &[
-            // U+1827 (ë, Ee)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::W],
-                expanded_written: &[WrittenUnit::W],
-                default: true,
-            },
-        ],
-        ('ᠨ', Position::Isol) => &[
-            // U+1828 (n, N)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::N],
-                expanded_written: &[WrittenUnit::N],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A],
-                default: false,
-            },
-        ],
-        ('ᠨ', Position::Init) => &[
-            // U+1828 (n, N)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::N],
-                expanded_written: &[WrittenUnit::N],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A],
-                default: false,
-            },
-        ],
-        ('ᠨ', Position::Medi) => &[
-            // U+1828 (n, N)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::N],
-                expanded_written: &[WrittenUnit::N],
-                default: false,
-            },
-        ],
-        ('ᠨ', Position::Fina) => &[
-            // U+1828 (n, N)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::A],
-                expanded_written: &[WrittenUnit::A],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::N],
-                expanded_written: &[WrittenUnit::N],
-                default: false,
-            },
-        ],
-        ('ᠩ', Position::Isol) => &[
-            // U+1829 (ŋ, Ng)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::A, WrittenUnit::G],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::G],
-                default: true,
-            },
-        ],
-        ('ᠩ', Position::Init) => &[
-            // U+1829 (ŋ, Ng)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::A, WrittenUnit::G],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::G],
-                default: true,
-            },
-        ],
-        ('ᠩ', Position::Medi) => &[
-            // U+1829 (ŋ, Ng)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::A, WrittenUnit::G],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::G],
-                default: true,
-            },
-        ],
-        ('ᠩ', Position::Fina) => &[
-            // U+1829 (ŋ, Ng)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::A, WrittenUnit::G],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::G],
-                default: true,
-            },
-        ],
-        ('ᠪ', Position::Isol) => &[
-            // U+182A (b, B)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::B],
-                expanded_written: &[WrittenUnit::B],
-                default: true,
-            },
-        ],
-        ('ᠪ', Position::Init) => &[
-            // U+182A (b, B)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::B],
-                expanded_written: &[WrittenUnit::B],
-                default: true,
-            },
-        ],
-        ('ᠪ', Position::Medi) => &[
-            // U+182A (b, B)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::B],
-                expanded_written: &[WrittenUnit::B],
-                default: true,
-            },
-        ],
-        ('ᠪ', Position::Fina) => &[
-            // U+182A (b, B)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::B],
-                expanded_written: &[WrittenUnit::B],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::B2],
-                expanded_written: &[WrittenUnit::B2],
-                default: false,
-            },
-        ],
-        ('ᠫ', Position::Isol) => &[
-            // U+182B (p, P)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::P],
-                expanded_written: &[WrittenUnit::P],
-                default: true,
-            },
-        ],
-        ('ᠫ', Position::Init) => &[
-            // U+182B (p, P)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::P],
-                expanded_written: &[WrittenUnit::P],
-                default: true,
-            },
-        ],
-        ('ᠫ', Position::Medi) => &[
-            // U+182B (p, P)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::P],
-                expanded_written: &[WrittenUnit::P],
-                default: true,
-            },
-        ],
-        ('ᠫ', Position::Fina) => &[
-            // U+182B (p, P)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::P],
-                expanded_written: &[WrittenUnit::P],
-                default: true,
-            },
-        ],
-        ('ᠬ', Position::Isol) => &[
-            // U+182C (h, H)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::H],
-                expanded_written: &[WrittenUnit::H],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::Hx],
-                expanded_written: &[WrittenUnit::Hx],
-                default: false,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::G],
-                expanded_written: &[WrittenUnit::G],
-                default: false,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs4),
-                written: &[WrittenUnit::Gx],
-                expanded_written: &[WrittenUnit::Gx],
-                default: false,
-            },
-        ],
-        ('ᠬ', Position::Init) => &[
-            // U+182C (h, H)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs3),
-                written: &[WrittenUnit::H],
-                expanded_written: &[WrittenUnit::H],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::Hx],
-                expanded_written: &[WrittenUnit::Hx],
-                default: false,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::G],
-                expanded_written: &[WrittenUnit::G],
-                default: false,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs4),
-                written: &[WrittenUnit::Gx],
-                expanded_written: &[WrittenUnit::Gx],
-                default: false,
-            },
-        ],
-        ('ᠬ', Position::Medi) => &[
-            // U+182C (h, H)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::G],
-                expanded_written: &[WrittenUnit::G],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::Hx],
-                expanded_written: &[WrittenUnit::N, WrittenUnit::N],
-                default: false,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs3),
-                written: &[WrittenUnit::H],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::A],
-                default: false,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs4),
-                written: &[WrittenUnit::Gx],
-                expanded_written: &[WrittenUnit::Gx],
-                default: false,
-            },
-        ],
-        ('ᠬ', Position::Fina) => &[
-            // U+182C (h, H)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::H],
-                expanded_written: &[WrittenUnit::H],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::Hx],
-                expanded_written: &[WrittenUnit::Hx],
-                default: false,
-            },
-        ],
-        ('ᠭ', Position::Isol) => &[
-            // U+182D (g, G)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Hx],
-                expanded_written: &[WrittenUnit::Hx],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::H],
-                expanded_written: &[WrittenUnit::H],
-                default: false,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::G],
-                expanded_written: &[WrittenUnit::G],
-                default: false,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs4),
-                written: &[WrittenUnit::Gx],
-                expanded_written: &[WrittenUnit::Gx],
-                default: false,
-            },
-        ],
-        ('ᠭ', Position::Init) => &[
-            // U+182D (g, G)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs3),
-                written: &[WrittenUnit::Hx],
-                expanded_written: &[WrittenUnit::Hx],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::H],
-                expanded_written: &[WrittenUnit::H],
-                default: false,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::G],
-                expanded_written: &[WrittenUnit::G],
-                default: false,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs4),
-                written: &[WrittenUnit::Gx],
-                expanded_written: &[WrittenUnit::Gx],
-                default: false,
-            },
-        ],
-        ('ᠭ', Position::Medi) => &[
-            // U+182D (g, G)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::G],
-                expanded_written: &[WrittenUnit::G],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::Hx],
-                expanded_written: &[WrittenUnit::N, WrittenUnit::N],
-                default: false,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs3),
-                written: &[WrittenUnit::H],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::A],
-                default: false,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs4),
-                written: &[WrittenUnit::Gx],
-                expanded_written: &[WrittenUnit::Gx],
-                default: false,
-            },
-        ],
-        ('ᠭ', Position::Fina) => &[
-            // U+182D (g, G)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::G],
-                expanded_written: &[WrittenUnit::G],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::H],
-                expanded_written: &[WrittenUnit::H],
-                default: false,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs3),
-                written: &[WrittenUnit::Hx],
-                expanded_written: &[WrittenUnit::Hx],
-                default: false,
-            },
-        ],
-        ('ᠮ', Position::Isol) => &[
-            // U+182E (m, M)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::M],
-                expanded_written: &[WrittenUnit::M],
-                default: true,
-            },
-        ],
-        ('ᠮ', Position::Init) => &[
-            // U+182E (m, M)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::M],
-                expanded_written: &[WrittenUnit::M],
-                default: true,
-            },
-        ],
-        ('ᠮ', Position::Medi) => &[
-            // U+182E (m, M)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::M],
-                expanded_written: &[WrittenUnit::M],
-                default: true,
-            },
-        ],
-        ('ᠮ', Position::Fina) => &[
-            // U+182E (m, M)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::M],
-                expanded_written: &[WrittenUnit::M],
-                default: true,
-            },
-        ],
-        ('ᠯ', Position::Isol) => &[
-            // U+182F (l, L)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::L],
-                expanded_written: &[WrittenUnit::L],
-                default: true,
-            },
-        ],
-        ('ᠯ', Position::Init) => &[
-            // U+182F (l, L)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::L],
-                expanded_written: &[WrittenUnit::L],
-                default: true,
-            },
-        ],
-        ('ᠯ', Position::Medi) => &[
-            // U+182F (l, L)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::L],
-                expanded_written: &[WrittenUnit::L],
-                default: true,
-            },
-        ],
-        ('ᠯ', Position::Fina) => &[
-            // U+182F (l, L)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::L],
-                expanded_written: &[WrittenUnit::L],
-                default: true,
-            },
-        ],
-        ('ᠰ', Position::Isol) => &[
-            // U+1830 (s, S)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::S],
-                expanded_written: &[WrittenUnit::S],
-                default: true,
-            },
-        ],
-        ('ᠰ', Position::Init) => &[
-            // U+1830 (s, S)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::S],
-                expanded_written: &[WrittenUnit::S],
-                default: true,
-            },
-        ],
-        ('ᠰ', Position::Medi) => &[
-            // U+1830 (s, S)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::S],
-                expanded_written: &[WrittenUnit::S],
-                default: true,
-            },
-        ],
-        ('ᠰ', Position::Fina) => &[
-            // U+1830 (s, S)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::S],
-                expanded_written: &[WrittenUnit::S],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::Sz],
-                expanded_written: &[WrittenUnit::Sz],
-                default: false,
-            },
-        ],
-        ('ᠱ', Position::Isol) => &[
-            // U+1831 (š, Sh)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Sh],
-                expanded_written: &[WrittenUnit::Sh],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::S],
-                expanded_written: &[WrittenUnit::S],
-                default: false,
-            },
-        ],
-        ('ᠱ', Position::Init) => &[
-            // U+1831 (š, Sh)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::Sh],
-                expanded_written: &[WrittenUnit::Sh],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::S],
-                expanded_written: &[WrittenUnit::S],
-                default: false,
-            },
-        ],
-        ('ᠱ', Position::Medi) => &[
-            // U+1831 (š, Sh)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::Sh],
-                expanded_written: &[WrittenUnit::Sh],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::S],
-                expanded_written: &[WrittenUnit::S],
-                default: false,
-            },
-        ],
-        ('ᠱ', Position::Fina) => &[
-            // U+1831 (š, Sh)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Sh],
-                expanded_written: &[WrittenUnit::Sh],
-                default: true,
-            },
-        ],
-        ('ᠲ', Position::Isol) => &[
-            // U+1832 (t, T)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::T],
-                expanded_written: &[WrittenUnit::T],
-                default: true,
-            },
-        ],
-        ('ᠲ', Position::Init) => &[
-            // U+1832 (t, T)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::T],
-                expanded_written: &[WrittenUnit::T],
-                default: true,
-            },
-        ],
-        ('ᠲ', Position::Medi) => &[
-            // U+1832 (t, T)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::D],
-                expanded_written: &[WrittenUnit::D],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::T],
-                expanded_written: &[WrittenUnit::T],
-                default: false,
-            },
-        ],
-        ('ᠲ', Position::Fina) => &[
-            // U+1832 (t, T)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::T],
-                expanded_written: &[WrittenUnit::T],
-                default: true,
-            },
-        ],
-        ('ᠳ', Position::Isol) => &[
-            // U+1833 (d, D)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::D],
-                expanded_written: &[WrittenUnit::D],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::T],
-                expanded_written: &[WrittenUnit::T],
-                default: false,
-            },
-        ],
-        ('ᠳ', Position::Init) => &[
-            // U+1833 (d, D)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::T],
-                expanded_written: &[WrittenUnit::T],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::D],
-                expanded_written: &[WrittenUnit::D],
-                default: false,
-            },
-        ],
-        ('ᠳ', Position::Medi) => &[
-            // U+1833 (d, D)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::Dd],
-                expanded_written: &[WrittenUnit::O, WrittenUnit::A],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::D],
-                expanded_written: &[WrittenUnit::D],
-                default: false,
-            },
-        ],
-        ('ᠳ', Position::Fina) => &[
-            // U+1833 (d, D)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Dd],
-                expanded_written: &[WrittenUnit::O, WrittenUnit::A],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::D],
-                expanded_written: &[WrittenUnit::D],
-                default: false,
-            },
-        ],
-        ('ᠴ', Position::Isol) => &[
-            // U+1834 (c, Ch)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Ch],
-                expanded_written: &[WrittenUnit::Ch],
-                default: true,
-            },
-        ],
-        ('ᠴ', Position::Init) => &[
-            // U+1834 (c, Ch)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Ch],
-                expanded_written: &[WrittenUnit::Ch],
-                default: true,
-            },
-        ],
-        ('ᠴ', Position::Medi) => &[
-            // U+1834 (c, Ch)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Ch],
-                expanded_written: &[WrittenUnit::Ch],
-                default: true,
-            },
-        ],
-        ('ᠴ', Position::Fina) => &[
-            // U+1834 (c, Ch)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Ch],
-                expanded_written: &[WrittenUnit::Ch],
-                default: true,
-            },
-        ],
-        ('ᠵ', Position::Isol) => &[
-            // U+1835 (z, J)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I],
-                default: false,
-            },
-        ],
-        ('ᠵ', Position::Init) => &[
-            // U+1835 (z, J)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I],
-                default: true,
-            },
-        ],
-        ('ᠵ', Position::Medi) => &[
-            // U+1835 (z, J)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::J],
-                expanded_written: &[WrittenUnit::J],
-                default: true,
-            },
-        ],
-        ('ᠵ', Position::Fina) => &[
-            // U+1835 (z, J)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::J],
-                expanded_written: &[WrittenUnit::J],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I],
-                default: false,
-            },
-        ],
-        ('ᠶ', Position::Isol) => &[
-            // U+1836 (y, Y)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Y],
-                expanded_written: &[WrittenUnit::Y],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I],
-                default: false,
-            },
-        ],
-        ('ᠶ', Position::Init) => &[
-            // U+1836 (y, Y)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::Y],
-                expanded_written: &[WrittenUnit::Y],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I],
-                default: false,
-            },
-        ],
-        ('ᠶ', Position::Medi) => &[
-            // U+1836 (y, Y)
-            LetterVariant {
-                fvs: Some(Fvs::Fvs3),
-                written: &[WrittenUnit::Y],
-                expanded_written: &[WrittenUnit::Y],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I],
-                default: false,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs2),
-                written: &[WrittenUnit::I, WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I, WrittenUnit::I],
-                default: false,
-            },
-        ],
-        ('ᠶ', Position::Fina) => &[
-            // U+1836 (y, Y)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::I],
-                expanded_written: &[WrittenUnit::I],
-                default: true,
-            },
-        ],
-        ('ᠷ', Position::Isol) => &[
-            // U+1837 (r, R)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::R],
-                expanded_written: &[WrittenUnit::R],
-                default: true,
-            },
-        ],
-        ('ᠷ', Position::Init) => &[
-            // U+1837 (r, R)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::R],
-                expanded_written: &[WrittenUnit::R],
-                default: true,
-            },
-        ],
-        ('ᠷ', Position::Medi) => &[
-            // U+1837 (r, R)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::R],
-                expanded_written: &[WrittenUnit::R],
-                default: true,
-            },
-        ],
-        ('ᠷ', Position::Fina) => &[
-            // U+1837 (r, R)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::R],
-                expanded_written: &[WrittenUnit::R],
-                default: true,
-            },
-        ],
-        ('ᠸ', Position::Isol) => &[
-            // U+1838 (w, W)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::W],
-                expanded_written: &[WrittenUnit::W],
-                default: true,
-            },
-        ],
-        ('ᠸ', Position::Init) => &[
-            // U+1838 (w, W)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::W],
-                expanded_written: &[WrittenUnit::W],
-                default: true,
-            },
-        ],
-        ('ᠸ', Position::Medi) => &[
-            // U+1838 (w, W)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::W],
-                expanded_written: &[WrittenUnit::W],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::O],
-                expanded_written: &[WrittenUnit::O],
-                default: false,
-            },
-        ],
-        ('ᠸ', Position::Fina) => &[
-            // U+1838 (w, W)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::W],
-                expanded_written: &[WrittenUnit::W],
-                default: true,
-            },
-            LetterVariant {
-                fvs: Some(Fvs::Fvs1),
-                written: &[WrittenUnit::U],
-                expanded_written: &[WrittenUnit::U],
-                default: false,
-            },
-        ],
-        ('ᠹ', Position::Isol) => &[
-            // U+1839 (f, F)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::F],
-                expanded_written: &[WrittenUnit::F],
-                default: true,
-            },
-        ],
-        ('ᠹ', Position::Init) => &[
-            // U+1839 (f, F)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::F],
-                expanded_written: &[WrittenUnit::F],
-                default: true,
-            },
-        ],
-        ('ᠹ', Position::Medi) => &[
-            // U+1839 (f, F)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::F],
-                expanded_written: &[WrittenUnit::F],
-                default: true,
-            },
-        ],
-        ('ᠹ', Position::Fina) => &[
-            // U+1839 (f, F)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::F],
-                expanded_written: &[WrittenUnit::F],
-                default: true,
-            },
-        ],
-        ('ᠺ', Position::Isol) => &[
-            // U+183A (k, K2)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::K2],
-                expanded_written: &[WrittenUnit::K2],
-                default: true,
-            },
-        ],
-        ('ᠺ', Position::Init) => &[
-            // U+183A (k, K2)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::K2],
-                expanded_written: &[WrittenUnit::K2],
-                default: true,
-            },
-        ],
-        ('ᠺ', Position::Medi) => &[
-            // U+183A (k, K2)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::K2],
-                expanded_written: &[WrittenUnit::K2],
-                default: true,
-            },
-        ],
-        ('ᠺ', Position::Fina) => &[
-            // U+183A (k, K2)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::K2],
-                expanded_written: &[WrittenUnit::K2],
-                default: true,
-            },
-        ],
-        ('ᠻ', Position::Isol) => &[
-            // U+183B (k, K)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::K],
-                expanded_written: &[WrittenUnit::K],
-                default: true,
-            },
-        ],
-        ('ᠻ', Position::Init) => &[
-            // U+183B (k, K)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::K],
-                expanded_written: &[WrittenUnit::K],
-                default: true,
-            },
-        ],
-        ('ᠻ', Position::Medi) => &[
-            // U+183B (k, K)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::K],
-                expanded_written: &[WrittenUnit::K],
-                default: true,
-            },
-        ],
-        ('ᠻ', Position::Fina) => &[
-            // U+183B (k, K)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::K],
-                expanded_written: &[WrittenUnit::K],
-                default: true,
-            },
-        ],
-        ('ᠼ', Position::Isol) => &[
-            // U+183C (č, C)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::C],
-                expanded_written: &[WrittenUnit::C],
-                default: true,
-            },
-        ],
-        ('ᠼ', Position::Init) => &[
-            // U+183C (č, C)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::C],
-                expanded_written: &[WrittenUnit::C],
-                default: true,
-            },
-        ],
-        ('ᠼ', Position::Medi) => &[
-            // U+183C (č, C)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::C],
-                expanded_written: &[WrittenUnit::C],
-                default: true,
-            },
-        ],
-        ('ᠼ', Position::Fina) => &[
-            // U+183C (č, C)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::C],
-                expanded_written: &[WrittenUnit::C],
-                default: true,
-            },
-        ],
-        ('ᠽ', Position::Isol) => &[
-            // U+183D (ž, Z)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Z],
-                expanded_written: &[WrittenUnit::Z],
-                default: true,
-            },
-        ],
-        ('ᠽ', Position::Init) => &[
-            // U+183D (ž, Z)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Z],
-                expanded_written: &[WrittenUnit::Z],
-                default: true,
-            },
-        ],
-        ('ᠽ', Position::Medi) => &[
-            // U+183D (ž, Z)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Z],
-                expanded_written: &[WrittenUnit::Z],
-                default: true,
-            },
-        ],
-        ('ᠽ', Position::Fina) => &[
-            // U+183D (ž, Z)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Z],
-                expanded_written: &[WrittenUnit::Z],
-                default: true,
-            },
-        ],
-        ('ᠾ', Position::Isol) => &[
-            // U+183E (ħ, Hh)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::A, WrittenUnit::Hr],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::Hr],
-                default: true,
-            },
-        ],
-        ('ᠾ', Position::Init) => &[
-            // U+183E (ħ, Hh)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::A, WrittenUnit::Hr],
-                expanded_written: &[WrittenUnit::A, WrittenUnit::Hr],
-                default: true,
-            },
-        ],
-        ('ᠾ', Position::Medi) => &[
-            // U+183E (ħ, Hh)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Hr],
-                expanded_written: &[WrittenUnit::Hr],
-                default: true,
-            },
-        ],
-        ('ᠾ', Position::Fina) => &[
-            // U+183E (ħ, Hh)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Hr],
-                expanded_written: &[WrittenUnit::Hr],
-                default: true,
-            },
-        ],
-        ('ᠿ', Position::Isol) => &[
-            // U+183F (ř, Rh)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Rh],
-                expanded_written: &[WrittenUnit::Rh],
-                default: true,
-            },
-        ],
-        ('ᠿ', Position::Init) => &[
-            // U+183F (ř, Rh)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Rh],
-                expanded_written: &[WrittenUnit::Rh],
-                default: true,
-            },
-        ],
-        ('ᠿ', Position::Medi) => &[
-            // U+183F (ř, Rh)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Rh],
-                expanded_written: &[WrittenUnit::Rh],
-                default: true,
-            },
-        ],
-        ('ᠿ', Position::Fina) => &[
-            // U+183F (ř, Rh)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Rh],
-                expanded_written: &[WrittenUnit::Rh],
-                default: true,
-            },
-        ],
-        ('ᡀ', Position::Isol) => &[
-            // U+1840 (ł, Lh)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::L, WrittenUnit::Hr],
-                expanded_written: &[WrittenUnit::L, WrittenUnit::Hr],
-                default: true,
-            },
-        ],
-        ('ᡀ', Position::Init) => &[
-            // U+1840 (ł, Lh)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::L, WrittenUnit::Hr],
-                expanded_written: &[WrittenUnit::L, WrittenUnit::Hr],
-                default: true,
-            },
-        ],
-        ('ᡀ', Position::Medi) => &[
-            // U+1840 (ł, Lh)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::L, WrittenUnit::Hr],
-                expanded_written: &[WrittenUnit::L, WrittenUnit::Hr],
-                default: true,
-            },
-        ],
-        ('ᡀ', Position::Fina) => &[
-            // U+1840 (ł, Lh)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::L, WrittenUnit::Hr],
-                expanded_written: &[WrittenUnit::L, WrittenUnit::Hr],
-                default: true,
-            },
-        ],
-        ('ᡁ', Position::Isol) => &[
-            // U+1841 (ẑ, Zr)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Zr],
-                expanded_written: &[WrittenUnit::Zr],
-                default: true,
-            },
-        ],
-        ('ᡁ', Position::Init) => &[
-            // U+1841 (ẑ, Zr)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Zr],
-                expanded_written: &[WrittenUnit::Zr],
-                default: true,
-            },
-        ],
-        ('ᡁ', Position::Medi) => &[
-            // U+1841 (ẑ, Zr)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Zr],
-                expanded_written: &[WrittenUnit::Zr],
-                default: true,
-            },
-        ],
-        ('ᡁ', Position::Fina) => &[
-            // U+1841 (ẑ, Zr)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Zr],
-                expanded_written: &[WrittenUnit::Zr],
-                default: true,
-            },
-        ],
-        ('ᡂ', Position::Isol) => &[
-            // U+1842 (ĉ, Cr)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Cr],
-                expanded_written: &[WrittenUnit::O, WrittenUnit::O],
-                default: true,
-            },
-        ],
-        ('ᡂ', Position::Init) => &[
-            // U+1842 (ĉ, Cr)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Cr],
-                expanded_written: &[WrittenUnit::O, WrittenUnit::O],
-                default: true,
-            },
-        ],
-        ('ᡂ', Position::Medi) => &[
-            // U+1842 (ĉ, Cr)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Cr],
-                expanded_written: &[WrittenUnit::O, WrittenUnit::O],
-                default: true,
-            },
-        ],
-        ('ᡂ', Position::Fina) => &[
-            // U+1842 (ĉ, Cr)
-            LetterVariant {
-                fvs: None,
-                written: &[WrittenUnit::Cr],
-                expanded_written: &[WrittenUnit::O, WrittenUnit::O],
                 default: true,
             },
         ],
