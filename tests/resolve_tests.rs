@@ -6,9 +6,10 @@ use menk_to_utn57::mongol_norm::{Locale, Shaper};
 use menk_to_utn57::{
     get_standard_latin, get_standard_letters, get_standard_letters_with_k, is_mongolian_letter,
     latin_to_mongolian_letter, menk_char_latin, menk_char_letter, menk_word_and_latin_to_unicode,
-    menk_word_and_latin_to_unicode_with_k, menk_word_to_utn57, utn57_letter_variants,
-    written_units_and_letters_to_unicode, Fvs, KLetter, MenkShapeError, Position,
-    PositionedWrittenUnit, ResolveError, ResolvedLetter, Solution, UnitPosition, WrittenUnit,
+    menk_word_and_latin_to_unicode_with_k, menk_word_to_utn57, minimize_unicode_fvs,
+    utn57_letter_variants, written_units_and_letters_to_unicode, Fvs, KLetter, MenkShapeError,
+    Position, PositionedWrittenUnit, ResolveError, ResolvedLetter, Solution, UnitPosition,
+    WrittenUnit,
 };
 use std::collections::BTreeSet;
 use std::fs;
@@ -629,7 +630,25 @@ fn optional_local_word_corpus_enumerates_and_verifies_all_solutions() {
                         sol.unicode
                     );
 
-                    // Verify per-letter `ResolvedLetter` details match `Shaper::shape_detailed` directly.
+                    // Verify per-letter `ResolvedLetter` details match `Shaper::shape_detailed` directly,
+                    // and verify `minimize_unicode_fvs(&sol.unicode)` reproduces `sol` with identical per-letter split.
+                    let minimized = minimize_unicode_fvs(&sol.unicode).unwrap();
+                    assert!(
+                        minimized.contains(sol),
+                        "line {} minimize_unicode_fvs missing sol={:?}: got={:?}",
+                        line_idx + 1,
+                        sol.unicode,
+                        unicodes(&minimized)
+                    );
+                    for m in &minimized {
+                        assert_eq!(m.fvs_count, sol.fvs_count);
+                        assert_eq!(m.letters.len(), sol.letters.len());
+                        for (ml, rl) in m.letters.iter().zip(sol.letters.iter()) {
+                            assert_eq!(ml.letter, rl.letter);
+                            assert_eq!(ml.position, rl.position);
+                            assert_eq!(ml.written, rl.written);
+                        }
+                    }
                     let details = shaper.shape_detailed(&sol.unicode).unwrap();
                     let actual_letters: Vec<(Position, Vec<WrittenUnit>)> = details
                         .into_iter()
@@ -1156,4 +1175,278 @@ fn mongol_norm_v05_expansion_rules_align_with_shape_detailed() {
     assert_eq!(ea[0].letters[0].written, &[WrittenUnit::A]);
     assert_eq!(ea[0].letters[1].written, &[WrittenUnit::Aa]);
     assert_matches_detailed(&ea);
+}
+
+#[test]
+fn minimize_unicode_fvs_preserves_letter_order_and_shape_split() {
+    use WrittenUnit::*;
+
+    let shaper = Shaper::new(Locale::Mng);
+
+    // 1. Empty input.
+    // 1. 空输入。
+    assert_eq!(
+        minimize_unicode_fvs("").unwrap(),
+        vec![Solution {
+            unicode: String::new(),
+            fvs_count: 0,
+            letters: Vec::new(),
+            used_greedy_fallback: false,
+        }]
+    );
+
+    // 2. Redundant FVS stripping while keeping exact base-letter order and per-letter shapes.
+    // 2. 在保持字母顺序和逐字母字形不变的前提下剥离冗余 FVS。
+    let baina = minimize_unicode_fvs("ᠪᠠᠢ\u{180C}ᠨ\u{180B}\u{180E}ᠠ\u{180C}").unwrap();
+    assert_eq!(unicodes(&baina), vec!["ᠪᠠᠢᠨ\u{180E}ᠠ"]);
+    assert_eq!(baina[0].fvs_count, 0);
+    assert_eq!(baina[0].letters[2].written, [I, I]);
+    assert_eq!(baina[0].letters[3].written, [N]);
+    assert_eq!(baina[0].letters[4].written, [Aa]);
+
+    let zuil_0 = minimize_unicode_fvs("ᠵᠦ\u{180B}ᠢ\u{180D}ᠯ").unwrap();
+    assert_eq!(unicodes(&zuil_0), vec!["ᠵᠦᠢᠯ"]);
+    assert_eq!(zuil_0[0].fvs_count, 0);
+    assert_eq!(zuil_0[0].letters[1].written, [O, I]);
+    assert_eq!(zuil_0[0].letters[2].written, [I]);
+
+    let fruid = minimize_unicode_fvs("ᠹᠷᠦ\u{180B}ᠢ\u{180D}ᠳ\u{180B}").unwrap();
+    assert_eq!(unicodes(&fruid), vec!["ᠹᠷᠦᠢᠳ\u{180B}"]);
+    assert_eq!(fruid[0].fvs_count, 1);
+
+    // 3. Fixed per-letter shape split is strictly preserved (never switches to another letter-boundary split).
+    // 3. 严格保持输入词的逐字母字形切分，不会切换成另一条切分路径。
+    let zuil_1 = minimize_unicode_fvs("ᠵᠦ\u{180D}ᠢᠯ").unwrap();
+    assert_eq!(unicodes(&zuil_1), vec!["ᠵᠦ\u{180D}ᠢᠯ"]);
+    assert_eq!(zuil_1[0].fvs_count, 1);
+    assert_eq!(zuil_1[0].letters[1].written, [O]);
+    assert_eq!(zuil_1[0].letters[2].written, [I, I]);
+    assert_eq!(
+        minimize_unicode_fvs("ᠵᠦ\u{180D}ᠢ\u{180C}ᠯ").unwrap(),
+        zuil_1
+    );
+
+    let naal_a = minimize_unicode_fvs("ᠨᠠ\u{180B}ᠠᠯ").unwrap();
+    assert_eq!(unicodes(&naal_a), vec!["ᠨᠠ\u{180B}ᠠᠯ"]);
+    assert_eq!(naal_a[0].letters[1].written, [A, A]);
+    assert_eq!(naal_a[0].letters[2].written, [A]);
+
+    let naal_b = minimize_unicode_fvs("ᠨᠠᠠ\u{180B}ᠯ").unwrap();
+    assert_eq!(unicodes(&naal_b), vec!["ᠨᠠᠠ\u{180B}ᠯ"]);
+    assert_eq!(naal_b[0].letters[1].written, [A]);
+    assert_eq!(naal_b[0].letters[2].written, [A, A]);
+
+    let sain = minimize_unicode_fvs("ᠰᠠ\u{180B}ᠢ\u{180D}ᠨ").unwrap();
+    assert_eq!(unicodes(&sain), vec!["ᠰᠠ\u{180B}ᠢ\u{180D}ᠨ"]);
+    assert_eq!(sain[0].fvs_count, 2);
+
+    // 4. Multi-solution minimal-FVS ties on a single fixed per-letter path (GB.A, chachlag.GB, d.marked.GB),
+    //    plus `ChachlagOnset` suppression when the stem-final consonant has `pin_fvs = None` (`j`, `w`).
+    // 4. 单条固定切分路径上的等价最少 FVS 多解（`GB.A`、`chachlag.GB`、`d.marked.GB`），
+    //    以及词干末位辅音无显式 FVS（`j`、`w`）时保留字尾 FVS 以取消 `ChachlagOnset` 的场景。
+    let ho_both = minimize_unicode_fvs("ᠬ\u{180D}ᠣ\u{180C}").unwrap();
+    assert_eq!(unicodes(&ho_both), vec!["ᠬ\u{180D}ᠣ", "ᠬᠣ\u{180C}"]);
+    assert_eq!(minimize_unicode_fvs("ᠬ\u{180D}ᠣ").unwrap(), ho_both);
+    assert_eq!(minimize_unicode_fvs("ᠬᠣ\u{180C}").unwrap(), ho_both);
+    for sol in &ho_both {
+        assert_eq!(sol.fvs_count, 1);
+        assert_eq!(sol.letters[0].letter, 'ᠬ');
+        assert_eq!(sol.letters[0].written, [H]);
+        assert_eq!(sol.letters[1].letter, 'ᠣ');
+        assert_eq!(sol.letters[1].written, [U]);
+    }
+    // `GB.B` exception: initial `ᠬ` + `FVS2` before final `ᠥ` stays `Marked` (`[G], [Ue]`), so `FVS2` is stripped to bare `"ᠬᠥ"`.
+    assert_eq!(
+        unicodes(&minimize_unicode_fvs("ᠬ\u{180C}ᠥ").unwrap()),
+        vec!["ᠬᠥ"]
+    );
+    assert_eq!(
+        unicodes(&minimize_unicode_fvs("ᠬ\u{180C}ᠥ\u{180D}").unwrap()),
+        vec!["ᠬᠥ\u{180D}"]
+    );
+
+    let ana_both = minimize_unicode_fvs("ᠠᠨ\u{180C}\u{180E}ᠠ\u{180C}").unwrap();
+    assert_eq!(
+        unicodes(&ana_both),
+        vec!["ᠠᠨ\u{180C}\u{180E}ᠠ", "ᠠᠨ\u{180E}ᠠ\u{180C}"]
+    );
+    assert_eq!(
+        minimize_unicode_fvs("ᠠᠨ\u{180C}\u{180E}ᠠ").unwrap(),
+        ana_both
+    );
+    assert_eq!(
+        minimize_unicode_fvs("ᠠᠨ\u{180E}ᠠ\u{180C}").unwrap(),
+        ana_both
+    );
+    for sol in &ana_both {
+        assert_eq!(sol.fvs_count, 1);
+        assert_eq!(sol.letters[0].written, [A, A]);
+        assert_eq!(sol.letters[1].written, [A]);
+        assert_eq!(sol.letters[2].written, [Aa]);
+    }
+
+    let da_both = minimize_unicode_fvs("ᠳ\u{180C}ᠠ\u{180C}").unwrap();
+    assert_eq!(unicodes(&da_both), vec!["ᠳ\u{180C}ᠠ", "ᠳᠠ\u{180C}"]);
+    assert_eq!(minimize_unicode_fvs("ᠳ\u{180C}ᠠ").unwrap(), da_both);
+    assert_eq!(minimize_unicode_fvs("ᠳᠠ\u{180C}").unwrap(), da_both);
+    for sol in &da_both {
+        assert_eq!(sol.fvs_count, 1);
+        assert_eq!(sol.letters[0].written, [T]);
+        assert_eq!(sol.letters[1].written, [A]);
+    }
+
+    let aja_default_j = minimize_unicode_fvs("ᠠᠵ\u{180E}ᠠ\u{180C}").unwrap();
+    assert_eq!(unicodes(&aja_default_j), vec!["ᠠᠵ\u{180E}ᠠ\u{180C}"]);
+    assert_eq!(aja_default_j[0].letters[1].written, [J]);
+    assert_eq!(aja_default_j[0].letters[2].written, [Aa]);
+
+    let aja_onset = minimize_unicode_fvs("ᠠᠵ\u{180B}\u{180E}ᠠ\u{180C}").unwrap();
+    assert_eq!(unicodes(&aja_onset), vec!["ᠠᠵ\u{180E}ᠠ"]);
+    assert_eq!(aja_onset[0].fvs_count, 0);
+    assert_eq!(aja_onset[0].letters[1].written, [I]);
+
+    let awa_default_w = minimize_unicode_fvs("ᠠᠸ\u{180E}ᠠ\u{180C}").unwrap();
+    assert_eq!(unicodes(&awa_default_w), vec!["ᠠᠸ\u{180E}ᠠ\u{180C}"]);
+    assert_eq!(awa_default_w[0].letters[1].written, [W]);
+
+    // 5. Invalid/ignored, orphan, and repeated FVS repair.
+    // 5. 修复无效/被忽略的 FVS、孤立 FVS 与重复 FVS。
+    let repaired_to = minimize_unicode_fvs("ᠲ\u{180B}ᠣ").unwrap();
+    assert_eq!(unicodes(&repaired_to), vec!["ᠲᠣ\u{180C}"]);
+    assert!(shaper
+        .same_shape("ᠲ\u{180B}ᠣ", &repaired_to[0].unicode)
+        .unwrap());
+
+    assert_eq!(
+        unicodes(&minimize_unicode_fvs("\u{180B}ᠠ").unwrap()),
+        vec!["ᠠ"]
+    );
+    assert_eq!(
+        unicodes(&minimize_unicode_fvs("ᠠ\u{180E}\u{180C}ᠠ").unwrap()),
+        vec!["ᠠ\u{180E}ᠠ"]
+    );
+    assert_eq!(
+        unicodes(&minimize_unicode_fvs("ᠪᠠ\u{180F}ᠯ").unwrap()),
+        vec!["ᠪᠠᠯ"]
+    );
+    assert_eq!(
+        unicodes(&minimize_unicode_fvs("ᠪᠠ\u{180B}\u{180B}ᠯ").unwrap()),
+        vec!["ᠪᠠ\u{180B}ᠯ"]
+    );
+
+    // 6. `NNBSP` (`U+202F`) and standalone Chachlag normalization to `MVS` (`U+180E`).
+    // 6. `NNBSP`（`U+202F`）与独立分写 `Chachlag` 统一规范为 `MVS`（`U+180E`）。
+    assert_eq!(
+        unicodes(&minimize_unicode_fvs("ᠪᠠᠢᠨ\u{202F}ᠠ").unwrap()),
+        vec!["ᠪᠠᠢᠨ\u{180E}ᠠ"]
+    );
+    assert_eq!(
+        unicodes(&minimize_unicode_fvs("ᠰᠠᠷ\u{202F}ᠠ").unwrap()),
+        vec!["ᠰᠠᠷ\u{180E}ᠠ"]
+    );
+    assert_eq!(
+        unicodes(&minimize_unicode_fvs("\u{180E}ᠠ\u{180C}").unwrap()),
+        vec!["\u{180E}ᠠ"]
+    );
+    assert_eq!(
+        unicodes(&minimize_unicode_fvs("\u{202F}ᠠ").unwrap()),
+        vec!["\u{180E}ᠠ"]
+    );
+    assert_eq!(
+        unicodes(&minimize_unicode_fvs("\u{202F}ᠡ\u{180B}").unwrap()),
+        vec!["\u{180E}ᠡ"]
+    );
+
+    // 7. Base-letter sequence preservation (regional `'ᠺ'` vs `'ᠻ'`, and visually identical spellings).
+    // 7. 严格保持输入的基础字母序列（如地区字母 `'ᠺ'`/`'ᠻ'` 以及同形异拼词）。
+    assert_eq!(
+        unicodes(&minimize_unicode_fvs("ᠺᠢᠨᠣ\u{180B}").unwrap()),
+        vec!["ᠺᠢᠨᠣ\u{180B}"]
+    );
+    assert_eq!(
+        unicodes(&minimize_unicode_fvs("ᠻᠢᠨᠣ\u{180B}").unwrap()),
+        vec!["ᠻᠢᠨᠣ\u{180B}"]
+    );
+    assert_eq!(unicodes(&minimize_unicode_fvs("ᠡᠩᠡ").unwrap()), vec!["ᠡᠩᠡ"]);
+    assert_eq!(
+        unicodes(&minimize_unicode_fvs("ᠡᠨᠭᠡ\u{180C}").unwrap()),
+        vec!["ᠡᠨᠭᠡ\u{180C}"]
+    );
+
+    // 8. `E1–E9` expansion cases (including E8 `<bowed> + Aa:fina` and E9 `A:isol`).
+    // 8. `E1–E9` 展开规则用例（含跨字母 E8 与独立字形 E9）。
+    for (input, expected) in [
+        ("ᠠᠷᠠᠳ", "ᠠᠷᠠᠳ"),
+        ("ᠪᠠᠭᠰᠢ", "ᠪᠠᠭᠰᠢ"),
+        ("ᠠᠷᠭᠠᠯ", "ᠠᠷᠭᠠᠯ"),
+        ("ᡂ", "ᡂ"),
+        ("ᠪᠢᠴᠢᠭ", "ᠪᠢᠴᠢᠭ"),
+        ("ᠩ", "ᠩ"),
+        ("ᠠ\u{180B}ᠪ\u{180B}", "ᠠ\u{180B}ᠪ\u{180B}"),
+        ("ᠪᠠ\u{180B}", "ᠪᠠ"),
+        ("ᠪᠠ\u{180B}\u{180E}ᠠ\u{180C}", "ᠪᠠ\u{180E}ᠠ"),
+        ("ᠬ\u{180F}ᠠ\u{180B}", "ᠬ\u{180F}ᠠ\u{180B}"),
+        ("ᠩᠠ\u{180B}", "ᠩᠠ\u{180B}"),
+        ("ᠡ\u{180C}", "ᠡ"),
+        ("ᠠ\u{180B}", "ᠠ\u{180B}"),
+    ] {
+        let sols = minimize_unicode_fvs(input).unwrap();
+        assert_eq!(unicodes(&sols), vec![expected], "input={input:?}");
+    }
+    assert_eq!(
+        minimize_unicode_fvs("ᠪᠠ\u{180B}").unwrap()[0].letters[1].written,
+        [A, Aa]
+    );
+    assert_eq!(
+        minimize_unicode_fvs("ᠡ\u{180C}").unwrap()[0].letters[0].written,
+        [A, Aa]
+    );
+
+    // 9. Error reporting for non-Mongolian chars, non-Hudum letters, disallowed controls, and non-Chachlag MVS.
+    // 9. 错误变体校验：非蒙古文字符、非传统胡都木字母、禁用控制符以及非 Chachlag 的 MVS/NNBSP。
+    assert!(matches!(
+        minimize_unicode_fvs("abc"),
+        Err(ResolveError::TargetNormalization(_))
+    ));
+    assert!(matches!(
+        minimize_unicode_fvs("ᠰ ᠠ"),
+        Err(ResolveError::TargetNormalization(_))
+    ));
+    assert!(matches!(
+        minimize_unicode_fvs("ᠠ᠐"),
+        Err(ResolveError::TargetNormalization(_))
+    ));
+    assert_eq!(
+        minimize_unicode_fvs("ᠠ\u{1843}"),
+        Err(ResolveError::InvalidLetter {
+            index: 1,
+            character: '\u{1843}'
+        })
+    );
+    assert_eq!(
+        minimize_unicode_fvs("\u{181A}"),
+        Err(ResolveError::InvalidLetter {
+            index: 0,
+            character: '\u{181A}'
+        })
+    );
+    for rejected in [
+        "ᠪ\u{200D}ᠠ",
+        "ᠪ\u{200C}ᠠ",
+        "ᠪ\u{180A}ᠠ",
+        "ᠡᠭᠦᠳᠡᠨ\u{180E}ᠦ",
+        "ᠪᠢᠴᠢᠭ\u{202F}ᠦᠨ",
+        "ᠪᠠ\u{180E}ᠠ\u{180E}ᠠ",
+        "ᠪᠠ\u{180E}",
+        "\u{180E}",
+        "\u{180B}",
+        "ᠪᠠ\u{180E}ᠣ",
+        "\u{180E}ᠠ\u{180B}",
+    ] {
+        assert_eq!(
+            minimize_unicode_fvs(rejected),
+            Err(ResolveError::ShapeMismatch),
+            "expected ShapeMismatch for {rejected:?}"
+        );
+    }
 }
