@@ -79,8 +79,8 @@ pub enum ResolveError {
         /// 触发错误的字符。
         character: char,
     },
-    /// Target positioned written-unit sequence was rejected by [`mongol_norm::Shaper`].
-    /// 目标位置书写单元序列未通过 [`mongol_norm::Shaper`] 校验。
+    /// Target positioned written-unit sequence or Unicode Mongolian word was rejected by [`mongol_norm::Shaper`].
+    /// 目标位置书写单元序列或国际编码蒙古文单词未通过 [`mongol_norm::Shaper`] 校验。
     TargetNormalization(mongol_norm::Error),
     /// No FVS assignment for the given Mongolian letters matches the target UTN #57 glyph shape.
     /// 在给定的蒙古文字母序列下，没有任何 FVS 组合能够生成与目标一致的 UTN #57 字形。
@@ -311,7 +311,21 @@ pub fn written_units_and_letters_to_unicode(
         .collect();
 
     let target_shape = shaper.canonical_positioned_units(&adjusted_units)?;
-    let target = parse_word_target(&target_shape).ok_or(ResolveError::ShapeMismatch)?;
+    resolve_target_shape_and_letters(shaper, &target_shape, &letter_vec)
+}
+
+/// Core solver shared by [`written_units_and_letters_to_unicode`] and [`minimize_unicode_fvs`]:
+/// given a canonical `target_shape` and pure Hudum `letter_vec`, enumerate all valid per-letter
+/// decompositions and return every minimal-FVS [`Solution`] sorted by `fvs_count` ascending.
+///
+/// [`written_units_and_letters_to_unicode`] 与 [`minimize_unicode_fvs`] 共用的核心求解流程：
+/// 给定规范目标字形 `target_shape` 与纯胡都木基础字母序列 `letter_vec`，枚举全部合法切分并按 `fvs_count` 升序返回全部最少 FVS 解法。
+fn resolve_target_shape_and_letters(
+    shaper: &Shaper,
+    target_shape: &[WrittenUnit],
+    letter_vec: &[char],
+) -> Result<Vec<Solution>, ResolveError> {
+    let target = parse_word_target(target_shape).ok_or(ResolveError::ShapeMismatch)?;
 
     let (stem_letters, chachlag_slot) = if target.has_chachlag {
         let last = *letter_vec.last().expect("letter_vec is non-empty");
@@ -322,7 +336,7 @@ pub fn written_units_and_letters_to_unicode(
         }
         (stem, Some(slot))
     } else {
-        (letter_vec.as_slice(), None)
+        (letter_vec, None)
     };
 
     // 1. Enumerate all valid per-letter variant decompositions.
@@ -338,7 +352,7 @@ pub fn written_units_and_letters_to_unicode(
     let mut solutions: Vec<Solution> = Vec::with_capacity(raw_paths.len());
     for path in raw_paths {
         let Some((full, expected_written)) =
-            resolve_path_expected(shaper, &path, target.has_chachlag, &target_shape)
+            resolve_path_expected(shaper, &path, target.has_chachlag, target_shape)
         else {
             continue;
         };
@@ -350,7 +364,7 @@ pub fn written_units_and_letters_to_unicode(
         }) {
             continue;
         }
-        solutions.push(
+        solutions.extend(
             FvsMinimizer::new(shaper, path, target.has_chachlag, full, expected_written).solve(),
         );
     }
@@ -365,13 +379,92 @@ pub fn written_units_and_letters_to_unicode(
     Ok(solutions)
 }
 
+/// Minimize `FVS` on a standard Unicode Mongolian word (`U+1820..=U+1842` with optional `FVS`
+/// and Chachlag `MVS`/`NNBSP`) while preserving both the input base-letter order and its exact
+/// per-letter UTN #57 shape split (`Shaper::shape_detailed`).
+///
+/// - Preserves every base letter (`U+1820..=U+1842`) in order and keeps the per-letter canonical
+///   written-unit split produced by [`mongol_norm::Shaper::shape_detailed`] on `word` (never
+///   switching to a different letter-boundary decomposition).
+/// - Strips redundant (and invalid/ignored) `FVS` characters and returns **all** minimal-FVS
+///   [`Solution`]s that reproduce that exact per-letter shape (including rare multi-solution ties
+///   at the same minimum `fvs_count`, such as `"ᠬ\u{180D}ᠣ"` / `"ᠬᠣ\u{180C}"` or
+///   `"ᠠᠨ\u{180C}\u{180E}ᠠ"` / `"ᠠᠨ\u{180E}ᠠ\u{180C}"`).
+/// - Accepts single words only (one contiguous stem plus optional trailing/standalone Chachlag
+///   `MVS`/`NNBSP` + `'ᠠ'`/`'ᠡ'`, normalized to `U+180E`); words containing `ZWJ`, `ZWNJ`,
+///   `Nirugu`, mid-word `MVS`, or suffix `MVS` return [`ResolveError::ShapeMismatch`].
+/// - Non-Mongolian characters return [`ResolveError::TargetNormalization`], and non-Hudum
+///   Mongolian-block letters outside `U+1820..=U+1842` return [`ResolveError::InvalidLetter`].
+///
+/// 对标准国际编码（Unicode）蒙古文单词最小化 `FVS`：在严格保持原词基础字母顺序（`U+1820..=U+1842`）与
+/// 原词逐字母 UTN #57 字形切分（[`mongol_norm::Shaper::shape_detailed`]）不变的前提下，去除冗余（或无效）`FVS`，
+/// 返回该固定切分路径下的**全部**最少 FVS [`Solution`]（包含同一最小 `fvs_count` 下的多解，例如
+/// `"ᠬ\u{180D}ᠣ"` / `"ᠬᠣ\u{180C}"` 或 `"ᠠᠨ\u{180C}\u{180E}ᠠ"` / `"ᠠᠨ\u{180E}ᠠ\u{180C}"`）：
+/// - 仅支持单词（一段连续词干 + 可选词尾或独立分写 `Chachlag` `MVS`/`NNBSP` + `'ᠠ'`/`'ᠡ'`，统一输出 `U+180E`）；
+///   含 `ZWJ`、`ZWNJ`、`Nirugu`、词中 `MVS` 或格助词 `MVS` 时返回 [`ResolveError::ShapeMismatch`]；
+/// - 含非蒙古文字符时返回 [`ResolveError::TargetNormalization`]；含 `U+1820..=U+1842` 之外的其他蒙古文区块字母时返回 [`ResolveError::InvalidLetter`]。
+pub fn minimize_unicode_fvs(word: &str) -> Result<Vec<Solution>, ResolveError> {
+    if word.is_empty() {
+        return Ok(vec![Solution {
+            unicode: String::new(),
+            fvs_count: 0,
+            letters: Vec::new(),
+            used_greedy_fallback: false,
+        }]);
+    }
+
+    let shaper = default_shaper();
+    let details = shaper.shape_detailed(word)?;
+
+    for (index, ch) in word.chars().enumerate() {
+        if matches!(ch, NIRUGU | ZWNJ | ZWJ) {
+            return Err(ResolveError::ShapeMismatch);
+        }
+        if !is_hudum_letter(ch) && Fvs::from_cp(ch as u32).is_none() && !matches!(ch, MVS | NNBSP) {
+            return Err(ResolveError::InvalidLetter {
+                index,
+                character: ch,
+            });
+        }
+    }
+
+    let mut target_shape = Vec::with_capacity(details.len() * 2);
+    let mut letter_vec = Vec::with_capacity(details.len());
+    let mut expected_per_letter = Vec::with_capacity(details.len());
+    for tok in details {
+        target_shape.extend_from_slice(&tok.written);
+        if tok.alias.is_some() {
+            letter_vec.push(tok.cp);
+            expected_per_letter.push((tok.position, tok.written));
+        }
+    }
+
+    if letter_vec.is_empty() {
+        return Err(ResolveError::ShapeMismatch);
+    }
+
+    let mut solutions = resolve_target_shape_and_letters(shaper, &target_shape, &letter_vec)?;
+    solutions.retain(|sol| {
+        sol.letters.len() == expected_per_letter.len()
+            && sol
+                .letters
+                .iter()
+                .zip(&expected_per_letter)
+                .all(|(rl, (pos, w))| rl.position == *pos && rl.written == *w)
+    });
+    if solutions.is_empty() {
+        return Err(ResolveError::ShapeMismatch);
+    }
+    Ok(solutions)
+}
+
 /// Validate that every character in `letters` is a pure Traditional Mongolian letter (`U+1820..=U+1842`).
 ///
 /// 校验 `letters` 中的每个字符均属于纯蒙古文基础字母（`U+1820..=U+1842`）；出现任何其他字符（含 `MVS` / `FVS`）即报错。
 fn parse_mongolian_letters(letters: &str) -> Result<Vec<char>, ResolveError> {
     let mut out = Vec::with_capacity(letters.len() / 3);
     for (index, character) in letters.chars().enumerate() {
-        if !is_mongolian_letter(character) {
+        if !is_hudum_letter(character) {
             return Err(ResolveError::InvalidLetter { index, character });
         }
         out.push(character);
@@ -410,6 +503,22 @@ fn parse_word_target(shape: &[WrittenUnit]) -> Option<WordTarget<'_>> {
 const LETTER_START: u32 = 0x1820;
 const LETTER_END: u32 = 0x1842;
 const LETTER_COUNT: usize = (LETTER_END - LETTER_START) as usize + 1;
+
+/// `U+180A` MONGOLIAN NIRUGU.
+const NIRUGU: char = '\u{180A}';
+/// `U+180E` MONGOLIAN VOWEL SEPARATOR (`MVS`).
+const MVS: char = '\u{180E}';
+/// `U+200C` ZERO WIDTH NON-JOINER (`ZWNJ`).
+const ZWNJ: char = '\u{200C}';
+/// `U+200D` ZERO WIDTH JOINER (`ZWJ`).
+const ZWJ: char = '\u{200D}';
+/// `U+202F` NARROW NO-BREAK SPACE (`NNBSP`).
+const NNBSP: char = '\u{202F}';
+
+const fn is_hudum_letter(ch: char) -> bool {
+    let cp = ch as u32;
+    cp >= LETTER_START && cp <= LETTER_END
+}
 
 const fn position_index(position: Position) -> usize {
     match position {
@@ -451,14 +560,12 @@ fn build_pinning_variant_table(shaper: &Shaper) -> Vec<Vec<PinningVariant>> {
                 let (sample, tok_idx) = match (pos, var.fvs) {
                     (Position::Isol, Some(fvs)) => (format!("{ch}{}", fvs.as_char()), 0),
                     (Position::Isol, None) => (ch.to_string(), 0),
-                    (Position::Init, Some(fvs)) => (format!("{ch}{}\u{200D}", fvs.as_char()), 0),
-                    (Position::Init, None) => (format!("{ch}\u{200D}"), 0),
-                    (Position::Medi, Some(fvs)) => {
-                        (format!("\u{200D}{ch}{}\u{200D}", fvs.as_char()), 1)
-                    }
-                    (Position::Medi, None) => (format!("\u{200D}{ch}\u{200D}"), 1),
-                    (Position::Fina, Some(fvs)) => (format!("\u{200D}{ch}{}", fvs.as_char()), 1),
-                    (Position::Fina, None) => (format!("\u{200D}{ch}"), 1),
+                    (Position::Init, Some(fvs)) => (format!("{ch}{}{ZWJ}", fvs.as_char()), 0),
+                    (Position::Init, None) => (format!("{ch}{ZWJ}"), 0),
+                    (Position::Medi, Some(fvs)) => (format!("{ZWJ}{ch}{}{ZWJ}", fvs.as_char()), 1),
+                    (Position::Medi, None) => (format!("{ZWJ}{ch}{ZWJ}"), 1),
+                    (Position::Fina, Some(fvs)) => (format!("{ZWJ}{ch}{}", fvs.as_char()), 1),
+                    (Position::Fina, None) => (format!("{ZWJ}{ch}"), 1),
                 };
                 let expanded_written = shaper
                     .shape_detailed(&sample)
@@ -676,7 +783,7 @@ fn render_slots_with(
     let mvs_idx = has_chachlag.then(|| slots.len() - 1);
     for (i, slot) in slots.iter().enumerate() {
         if mvs_idx == Some(i) {
-            out.push('᠎'); // U+180E MONGOLIAN VOWEL SEPARATOR
+            out.push(MVS);
         }
         out.push(slot.letter);
         if let Some(fvs) = fvs_of(slot) {
@@ -808,21 +915,19 @@ fn build_solution(
 /// 仅在耗尽预算时才回退至贪心剥离，并将 [`Solution::used_greedy_fallback`] 置为 `true` 以便后续人工复核。
 const EXACT_FVS_SEARCH_MAX_CHECKS: usize = 65_536;
 
-/// Outcome of a bounded-budget exact subset search at a given FVS count `k`.
+/// Outcome of a bounded-budget exact subset scan at a given FVS count `k`.
 ///
-/// 带预算限制的精确子集搜索结果。
-enum ExactSearchOutcome {
-    /// Found a valid rendering using `k` FVS within the budget.
-    Found(String),
-    /// Exhausted all combinations at this `k` without finding a match.
-    NotFound,
-    /// Ran out of candidate-check budget before finishing this `k`.
+/// 带预算限制的精确子集扫描结果。
+enum ExactCollectOutcome {
+    /// Finished scanning every `k`-element subset within the budget.
+    Complete,
+    /// Ran out of candidate-check budget before finishing level `k`.
     BudgetExhausted,
 }
 
-/// Helper that finds the minimal-FVS rendering for a single verified decomposition path.
+/// Helper that finds all minimal-FVS renderings for a single verified decomposition path.
 ///
-/// 针对单条已校验过全锁定字形的切分路径求解最少 FVS 的辅助结构体。
+/// 针对单条已校验过全锁定字形的切分路径求解全部最少 FVS 解法的辅助结构体。
 struct FvsMinimizer<'a> {
     shaper: &'a Shaper,
     slots: Vec<LetterSlot>,
@@ -908,33 +1013,39 @@ impl<'a> FvsMinimizer<'a> {
     }
 
     /// Recursively choose `remaining` slots from `fvs_indices[start..]` to enable `pin_fvs`,
-    /// stopping early if a match is found or `remaining_budget` reaches 0.
+    /// collecting every valid match at this FVS cardinality until all combinations finish or
+    /// `remaining_budget` reaches 0.
     ///
-    /// 从 `fvs_indices[start..]` 中选出 `remaining` 个槽位保留 `pin_fvs`，命中或预算耗尽时立即返回。
-    fn find_with_k_fvs(&mut self, start: usize, remaining: usize) -> ExactSearchOutcome {
+    /// 从 `fvs_indices[start..]` 中枚举所有大小为 `remaining` 的组合并收集全部命中解，直到穷举完毕或预算耗尽。
+    fn collect_with_k_fvs(
+        &mut self,
+        start: usize,
+        remaining: usize,
+        out: &mut Vec<(String, Vec<LetterSlot>)>,
+    ) -> ExactCollectOutcome {
         if remaining == 0 {
             if self.remaining_budget == 0 {
-                return ExactSearchOutcome::BudgetExhausted;
+                return ExactCollectOutcome::BudgetExhausted;
             }
             self.remaining_budget -= 1;
             let cand = render_slots(&self.slots, self.has_chachlag);
-            return if self.matches(&cand) {
-                ExactSearchOutcome::Found(cand)
-            } else {
-                ExactSearchOutcome::NotFound
-            };
+            if self.matches(&cand) {
+                out.push((cand, self.slots.clone()));
+            }
+            return ExactCollectOutcome::Complete;
         }
 
         let max_start = self.fvs_indices.len() - remaining;
         for i in start..=max_start {
             let slot_idx = self.fvs_indices[i];
             self.slots[slot_idx].kept_fvs = self.slots[slot_idx].pin_fvs;
-            match self.find_with_k_fvs(i + 1, remaining - 1) {
-                ExactSearchOutcome::NotFound => self.slots[slot_idx].kept_fvs = None,
-                outcome => return outcome,
+            let outcome = self.collect_with_k_fvs(i + 1, remaining - 1, out);
+            self.slots[slot_idx].kept_fvs = None;
+            if matches!(outcome, ExactCollectOutcome::BudgetExhausted) {
+                return ExactCollectOutcome::BudgetExhausted;
             }
         }
-        ExactSearchOutcome::NotFound
+        ExactCollectOutcome::Complete
     }
 
     /// Greedily strip redundant FVS right-to-left until no further removal keeps the path valid.
@@ -959,45 +1070,55 @@ impl<'a> FvsMinimizer<'a> {
         }
     }
 
-    fn solve(mut self) -> Solution {
+    fn solve(mut self) -> Vec<Solution> {
         if self.fvs_indices.is_empty() {
             let full = std::mem::take(&mut self.full);
-            return self.finish_solution(full, 0, false);
+            return vec![self.finish_solution(full, 0, false)];
         }
 
         // 1. Test 0 FVS for this path.
         // 1. 优先测试当前路径在不加任何 FVS 时是否直接命中。
         let bare = render_slots(&self.slots, self.has_chachlag);
         if self.matches(&bare) {
-            return self.finish_solution(bare, 0, false);
+            return vec![self.finish_solution(bare, 0, false)];
         }
 
         let total = self.fvs_indices.len();
 
-        // 2. Bounded-budget exact minimum-cardinality subset search (`k = 1, 2, ...`).
-        // 2. 在校验预算内按子集大小 `k = 1, 2, ...` 递增做精确最少 FVS 搜索。
+        // 2. Bounded-budget exact minimum-cardinality subset search (`k = 1, 2, ...`),
+        //    collecting every valid minimal-FVS placement at the smallest matching `k`.
+        // 2. 在校验预算内按子集大小 `k = 1, 2, ...` 递增做精确最少 FVS 搜索，收集最小 `k` 下的全部等价解。
         for k in 1..total {
-            match self.find_with_k_fvs(0, k) {
-                ExactSearchOutcome::Found(unicode) => {
-                    return self.finish_solution(unicode, k, false);
+            let mut found = Vec::new();
+            let outcome = self.collect_with_k_fvs(0, k, &mut found);
+            if !found.is_empty() {
+                let mut solutions = Vec::with_capacity(found.len());
+                let last_idx = found.len() - 1;
+                for (i, (unicode, slots)) in found.into_iter().enumerate() {
+                    let per_letter = if i == last_idx {
+                        std::mem::take(&mut self.expected_written)
+                    } else {
+                        self.expected_written.clone()
+                    };
+                    solutions.push(build_solution(unicode, k, slots, per_letter, false));
                 }
-                ExactSearchOutcome::NotFound => continue,
-                ExactSearchOutcome::BudgetExhausted => {
-                    // 3. Budget exhausted: fall back to greedy right-to-left fixpoint stripping
-                    //    and mark `used_greedy_fallback = true` for downstream manual review.
-                    // 3. 预算耗尽：回退到从右向左贪心不动点剥离，并标记 `used_greedy_fallback = true` 供后续人工复核。
-                    self.set_all_fvs(true);
-                    self.strip_redundant_fvs_greedy();
-                    let unicode = render_slots(&self.slots, self.has_chachlag);
-                    let fvs_count = self.slots.iter().filter(|s| s.kept_fvs.is_some()).count();
-                    return self.finish_solution(unicode, fvs_count, true);
-                }
+                return solutions;
+            }
+            if matches!(outcome, ExactCollectOutcome::BudgetExhausted) {
+                // 3. Budget exhausted: fall back to greedy right-to-left fixpoint stripping
+                //    and mark `used_greedy_fallback = true` for downstream manual review.
+                // 3. 预算耗尽：回退到从右向左贪心不动点剥离，并标记 `used_greedy_fallback = true` 供后续人工复核。
+                self.set_all_fvs(true);
+                self.strip_redundant_fvs_greedy();
+                let unicode = render_slots(&self.slots, self.has_chachlag);
+                let fvs_count = self.slots.iter().filter(|s| s.kept_fvs.is_some()).count();
+                return vec![self.finish_solution(unicode, fvs_count, true)];
             }
         }
 
         self.set_all_fvs(true);
         let full = std::mem::take(&mut self.full);
-        self.finish_solution(full, total, false)
+        vec![self.finish_solution(full, total, false)]
     }
 }
 
@@ -1030,13 +1151,15 @@ mod tests {
             EXACT_FVS_SEARCH_MAX_CHECKS,
         )
         .solve();
-        assert!(!exact.used_greedy_fallback);
-        assert_eq!(shaper.shape(&exact.unicode).unwrap(), target_shape);
+        assert_eq!(exact.len(), 1);
+        assert!(!exact[0].used_greedy_fallback);
+        assert_eq!(shaper.shape(&exact[0].unicode).unwrap(), target_shape);
 
         let greedy =
             FvsMinimizer::with_budget(shaper, path, false, full, expected_written, 1).solve();
-        assert!(greedy.used_greedy_fallback);
-        assert_eq!(shaper.shape(&greedy.unicode).unwrap(), target_shape);
-        assert_eq!(greedy.fvs_count, exact.fvs_count);
+        assert_eq!(greedy.len(), 1);
+        assert!(greedy[0].used_greedy_fallback);
+        assert_eq!(shaper.shape(&greedy[0].unicode).unwrap(), target_shape);
+        assert_eq!(greedy[0].fvs_count, exact[0].fvs_count);
     }
 }

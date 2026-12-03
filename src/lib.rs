@@ -34,8 +34,8 @@ pub use mongol_norm::{
 };
 pub use resolve::{
     latin_to_mongolian_letter, menk_word_and_latin_to_unicode,
-    menk_word_and_latin_to_unicode_with_k, written_units_and_letters_to_unicode, ResolveError,
-    ResolvedLetter, Solution,
+    menk_word_and_latin_to_unicode_with_k, minimize_unicode_fvs,
+    written_units_and_letters_to_unicode, ResolveError, ResolvedLetter, Solution,
 };
 
 use std::error::Error;
