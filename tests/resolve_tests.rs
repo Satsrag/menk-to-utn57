@@ -1240,21 +1240,26 @@ fn minimize_unicode_fvs_preserves_letter_order_and_shape_split() {
     assert_eq!(unicodes(&sain), vec!["ᠰᠠ\u{180B}ᠢ\u{180D}ᠨ"]);
     assert_eq!(sain[0].fvs_count, 2);
 
-    // 4. Multi-solution minimal-FVS ties on a single fixed per-letter path (GB.A, chachlag.GB, d.marked.GB),
-    //    plus `ChachlagOnset` suppression when the stem-final consonant has `pin_fvs = None` (`j`, `w`).
-    // 4. 单条固定切分路径上的等价最少 FVS 多解（`GB.A`、`chachlag.GB`、`d.marked.GB`），
-    //    以及词干末位辅音无显式 FVS（`j`、`w`）时保留字尾 FVS 以取消 `ChachlagOnset` 的场景。
-    let ho_both = minimize_unicode_fvs("ᠬ\u{180D}ᠣ\u{180C}").unwrap();
-    assert_eq!(unicodes(&ho_both), vec!["ᠬ\u{180D}ᠣ", "ᠬᠣ\u{180C}"]);
-    assert_eq!(minimize_unicode_fvs("ᠬ\u{180D}ᠣ").unwrap(), ho_both);
-    assert_eq!(minimize_unicode_fvs("ᠬᠣ\u{180C}").unwrap(), ho_both);
-    for sol in &ho_both {
-        assert_eq!(sol.fvs_count, 1);
-        assert_eq!(sol.letters[0].letter, 'ᠬ');
-        assert_eq!(sol.letters[0].written, [H]);
-        assert_eq!(sol.letters[1].letter, 'ᠣ');
-        assert_eq!(sol.letters[1].written, [U]);
-    }
+    // 4. Direct-FVS preference on minimal-FVS ties (GB.A, chachlag.GB, d.marked.GB, particles):
+    //    side-effect-only FVS placements (where removing the FVS leaves its own letter unchanged
+    //    and only alters a neighbor) are discarded in favor of placing FVS on the letter that
+    //    actually changes shape. Unavoidable cases where the changing letter has `pin_fvs = None`
+    //    (`j`, `w` before Chachlag) are still preserved.
+    // 4. 同最小 `fvs_count` 出现多解时，过滤仅靠跨字母副作用生效的 FVS，只保留直接改变本字母字形的写法
+    //    （涵盖 `GB.A`、`chachlag.GB`、`d.marked.GB` 与助词 `ᠤᠤ`/`ᠦᠦ`/`ᠪᠦᠦ`）；
+    //    若变形字母本身无显式 FVS（如 Chachlag 前的 `j`、`w`），则仍保留唯一的合法写法。
+    let ho_direct = minimize_unicode_fvs("ᠬ\u{180D}ᠣ\u{180C}").unwrap();
+    assert_eq!(unicodes(&ho_direct), vec!["ᠬᠣ\u{180C}"]);
+    assert_eq!(minimize_unicode_fvs("ᠬ\u{180D}ᠣ").unwrap(), ho_direct);
+    assert_eq!(minimize_unicode_fvs("ᠬᠣ\u{180C}").unwrap(), ho_direct);
+    assert_eq!(ho_direct[0].fvs_count, 1);
+    assert_eq!(ho_direct[0].letters[0].letter, 'ᠬ');
+    assert_eq!(ho_direct[0].letters[0].written, [H]);
+    assert_eq!(ho_direct[0].letters[0].fvs, None);
+    assert_eq!(ho_direct[0].letters[1].letter, 'ᠣ');
+    assert_eq!(ho_direct[0].letters[1].written, [U]);
+    assert_eq!(ho_direct[0].letters[1].fvs, Some(Fvs::Fvs2));
+
     // `GB.B` exception: initial `ᠬ` + `FVS2` before final `ᠥ` stays `Marked` (`[G], [Ue]`), so `FVS2` is stripped to bare `"ᠬᠥ"`.
     assert_eq!(
         unicodes(&minimize_unicode_fvs("ᠬ\u{180C}ᠥ").unwrap()),
@@ -1265,35 +1270,50 @@ fn minimize_unicode_fvs_preserves_letter_order_and_shape_split() {
         vec!["ᠬᠥ\u{180D}"]
     );
 
-    let ana_both = minimize_unicode_fvs("ᠠᠨ\u{180C}\u{180E}ᠠ\u{180C}").unwrap();
-    assert_eq!(
-        unicodes(&ana_both),
-        vec!["ᠠᠨ\u{180C}\u{180E}ᠠ", "ᠠᠨ\u{180E}ᠠ\u{180C}"]
-    );
+    let ana_direct = minimize_unicode_fvs("ᠠᠨ\u{180C}\u{180E}ᠠ\u{180C}").unwrap();
+    assert_eq!(unicodes(&ana_direct), vec!["ᠠᠨ\u{180C}\u{180E}ᠠ"]);
     assert_eq!(
         minimize_unicode_fvs("ᠠᠨ\u{180C}\u{180E}ᠠ").unwrap(),
-        ana_both
+        ana_direct
     );
     assert_eq!(
         minimize_unicode_fvs("ᠠᠨ\u{180E}ᠠ\u{180C}").unwrap(),
-        ana_both
+        ana_direct
     );
-    for sol in &ana_both {
-        assert_eq!(sol.fvs_count, 1);
-        assert_eq!(sol.letters[0].written, [A, A]);
-        assert_eq!(sol.letters[1].written, [A]);
-        assert_eq!(sol.letters[2].written, [Aa]);
-    }
+    assert_eq!(ana_direct[0].fvs_count, 1);
+    assert_eq!(ana_direct[0].letters[0].written, [A, A]);
+    assert_eq!(ana_direct[0].letters[1].written, [A]);
+    assert_eq!(ana_direct[0].letters[1].fvs, Some(Fvs::Fvs2));
+    assert_eq!(ana_direct[0].letters[2].written, [Aa]);
+    assert_eq!(ana_direct[0].letters[2].fvs, None);
 
-    let da_both = minimize_unicode_fvs("ᠳ\u{180C}ᠠ\u{180C}").unwrap();
-    assert_eq!(unicodes(&da_both), vec!["ᠳ\u{180C}ᠠ", "ᠳᠠ\u{180C}"]);
-    assert_eq!(minimize_unicode_fvs("ᠳ\u{180C}ᠠ").unwrap(), da_both);
-    assert_eq!(minimize_unicode_fvs("ᠳᠠ\u{180C}").unwrap(), da_both);
-    for sol in &da_both {
-        assert_eq!(sol.fvs_count, 1);
-        assert_eq!(sol.letters[0].written, [T]);
-        assert_eq!(sol.letters[1].written, [A]);
-    }
+    let da_direct = minimize_unicode_fvs("ᠳ\u{180C}ᠠ\u{180C}").unwrap();
+    assert_eq!(unicodes(&da_direct), vec!["ᠳ\u{180C}ᠠ"]);
+    assert_eq!(minimize_unicode_fvs("ᠳ\u{180C}ᠠ").unwrap(), da_direct);
+    assert_eq!(minimize_unicode_fvs("ᠳᠠ\u{180C}").unwrap(), da_direct);
+    assert_eq!(da_direct[0].fvs_count, 1);
+    assert_eq!(da_direct[0].letters[0].written, [T]);
+    assert_eq!(da_direct[0].letters[0].fvs, Some(Fvs::Fvs2));
+    assert_eq!(da_direct[0].letters[1].written, [A]);
+    assert_eq!(da_direct[0].letters[1].fvs, None);
+
+    // Particle cancellation: keep FVS on the letter that actually changed shape (`u[0]`, `ue[0]`, medial `ue[1]`).
+    assert_eq!(
+        unicodes(&minimize_unicode_fvs("ᠤᠤ\u{180C}").unwrap()),
+        vec!["ᠤ\u{180C}ᠤ"]
+    );
+    assert_eq!(
+        unicodes(&minimize_unicode_fvs("ᠦᠦ\u{180D}").unwrap()),
+        vec!["ᠦ\u{180C}ᠦ"]
+    );
+    assert_eq!(
+        unicodes(&minimize_unicode_fvs("ᠪᠦᠦ\u{180D}").unwrap()),
+        vec!["ᠪᠦ\u{180B}ᠦ"]
+    );
+    assert_eq!(
+        unicodes(&minimize_unicode_fvs("ᠪᠦ\u{180B}ᠦ\u{180D}").unwrap()),
+        vec!["ᠪᠦ\u{180B}ᠦ"]
+    );
 
     let aja_default_j = minimize_unicode_fvs("ᠠᠵ\u{180E}ᠠ\u{180C}").unwrap();
     assert_eq!(unicodes(&aja_default_j), vec!["ᠠᠵ\u{180E}ᠠ\u{180C}"]);

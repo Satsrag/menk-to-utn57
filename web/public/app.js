@@ -122,19 +122,19 @@ const UNICODE_SAMPLES = [
     label: { zh: "zʉil · 保持原切分 (1 FVS)", en: "zʉil · preserve split (1 FVS)" },
   },
   {
-    id: "u-ho-tie",
-    value: "ᠬ\u180Dᠣ\u180C",
-    label: { zh: "ho · 2 解打平 (GB.A)", en: "ho · 2 tied (GB.A)" },
+    id: "u-ho-direct",
+    value: "ᠬ\u180Dᠣ",
+    label: { zh: "ho · 纠偏声母副作用 FVS (GB.A)", en: "ho · move FVS to ᠣ (GB.A)" },
   },
   {
-    id: "u-ana-tie",
-    value: "ᠠᠨ\u180C\u180Eᠠ\u180C",
-    label: { zh: "an-a · 2 解打平 (MVS)", en: "an-a · 2 tied (MVS)" },
+    id: "u-ana-direct",
+    value: "ᠠᠨ\u180Eᠠ\u180C",
+    label: { zh: "an-a · 纠偏字尾副作用 FVS (MVS)", en: "an-a · move FVS to ᠨ (MVS)" },
   },
   {
-    id: "u-buu-tie",
-    value: "ᠪᠦ\u180Bᠦ\u180D",
-    label: { zh: "bʉʉ · 助词 2 解打平", en: "bʉʉ · 2 tied (particle)" },
+    id: "u-buu-direct",
+    value: "ᠪᠦᠦ\u180D",
+    label: { zh: "bʉʉ · 助词移回直接 FVS", en: "bʉʉ · move FVS to medial ᠦ" },
   },
   {
     id: "u-to-repair",
@@ -164,7 +164,7 @@ const I18N = {
     modeUnicode: "国际编码 (Unicode)",
     clear: "清空",
     samplesLabelMenk: "蒙科立示例词（多解、分写 MVS、可改拉丁）",
-    samplesLabelUnicode: "国际编码示例词（剥离冗余 FVS、保持原切分、打平多解、NNBSP→MVS）",
+    samplesLabelUnicode: "国际编码示例词（剥离冗余 FVS、保持原切分、纠偏副作用 FVS、NNBSP→MVS）",
     wordLabelMenk: "蒙科立词串（U+E264..=U+E34F）",
     wordLabelUnicode: "国际编码蒙古文单词（U+1820..=U+1842 + 可选 FVS / MVS / NNBSP）",
     wordPlaceholderMenk: "粘贴蒙科立词串（粘贴国际编码也会自动切换模式）...",
@@ -191,7 +191,7 @@ const I18N = {
     latinLegendSummary: "展开 34 个单字符拉丁字母对照表",
     unicodeInfoTitle: "国际编码最小化说明（minimize_unicode_fvs）",
     unicodeInfoDesc:
-      "严格保持输入词的基础字母顺序（U+1820..=U+1842）和逐字母 UTN #57 字形切分不变（不会切换成其他切分路径），自动剥离冗余或无效 FVS、将词尾分写 NNBSP 规范为 MVS（U+180E），并返回该切分下的全部最少 FVS 解法。",
+      "严格保持输入词的基础字母顺序（U+1820..=U+1842）和逐字母 UTN #57 字形切分不变（不会切换成其他切分路径），自动剥离冗余或无效 FVS、过滤仅靠跨字母副作用改变邻字母的 FVS，并将词尾分写 NNBSP 规范为 MVS（U+180E）。",
     unicodeAutoHint:
       "提示：仅支持单词（连续词干 + 可选词尾分写 MVS + ᠠ/ᠡ）；在输入框内直接粘贴蒙科立或国际编码词会自动切换模式。",
     outputHeading: "输出 · 全部匹配解法",
@@ -244,7 +244,7 @@ const I18N = {
     clear: "Clear",
     samplesLabelMenk: "Menk samples (multi-solution, Chachlag MVS, editable Latin)",
     samplesLabelUnicode:
-      "Unicode samples (strip redundant FVS, preserve split, tied solutions, NNBSP → MVS)",
+      "Unicode samples (strip redundant FVS, preserve split, direct-FVS repair, NNBSP → MVS)",
     wordLabelMenk: "Menk PUA Word (U+E264..=U+E34F)",
     wordLabelUnicode: "Unicode Mongolian Word (U+1820..=U+1842 + optional FVS / MVS / NNBSP)",
     wordPlaceholderMenk: "Paste a Menk word (pasting Unicode switches mode automatically)...",
@@ -272,7 +272,7 @@ const I18N = {
     latinLegendSummary: "Show 34-letter single-character Latin reference",
     unicodeInfoTitle: "Unicode FVS Minimization (minimize_unicode_fvs)",
     unicodeInfoDesc:
-      "Strictly preserves input base-letter order (U+1820..=U+1842) and exact per-letter UTN #57 shape splits without switching paths. Strips redundant/invalid FVS, normalizes Chachlag NNBSP to MVS (U+180E), and enumerates every minimal-FVS tie.",
+      "Strictly preserves input base-letter order (U+1820..=U+1842) and exact per-letter UTN #57 shape splits without switching paths. Strips redundant/invalid FVS, prefers direct FVS on the changing letter over cross-letter side-effect FVS, and normalizes Chachlag NNBSP to MVS (U+180E).",
     unicodeAutoHint:
       "Tip: Accepts single words only (one stem + optional Chachlag MVS + ᠠ/ᠡ). Pasting Menk or Unicode auto-switches input mode.",
     outputHeading: "Output · All Matching Solutions",
