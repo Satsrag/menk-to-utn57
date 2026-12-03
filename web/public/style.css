@@ -272,6 +272,17 @@ h2 {
   color: var(--ink);
 }
 
+.mode-bar {
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--line-soft);
+  background: #fafbf7;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .samples-block,
 .field-block {
   padding: 18px 22px;
@@ -362,6 +373,13 @@ h2 {
 
 .menk-text-input {
   font-family: "MenkSubset", var(--mono);
+  font-size: 32px;
+  line-height: 1.3;
+  min-height: 78px;
+}
+
+.unicode-text-input {
+  font-family: "Hudum", var(--mono);
   font-size: 32px;
   line-height: 1.3;
   min-height: 78px;
@@ -515,6 +533,16 @@ h2 {
 .char-btn:hover {
   background: var(--green-soft);
   border-color: #b7ccb9;
+  color: var(--green);
+}
+
+.ctrl-btn {
+  font: 600 11px/1 var(--mono);
+  padding: 0 9px;
+}
+
+.unicode-auto-hint {
+  margin-top: 6px;
   color: var(--green);
 }
 
@@ -696,6 +724,12 @@ h2 {
 .sol-badge.fvs-nonzero {
   color: var(--amber-ink);
   background: var(--amber-bg);
+}
+
+.sol-badge.stripped {
+  color: #1f5a3e;
+  background: #dcf2e5;
+  border: 1px solid #b3dec4;
 }
 
 .sol-badge.exact {

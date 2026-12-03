@@ -1,5 +1,6 @@
 import init, {
   infer_standard_latin,
+  minimize_unicode_fvs_json,
   resolve_menk_to_unicode,
 } from "./pkg/menk_to_utn57.js";
 
@@ -16,6 +17,15 @@ const SPECIAL_LATIN_CHARS = [
   "ł",
   "ẑ",
   "ĉ",
+];
+
+const UNICODE_CONTROL_BUTTONS = [
+  { label: "FVS1", ch: "\u180B" },
+  { label: "FVS2", ch: "\u180C" },
+  { label: "FVS3", ch: "\u180D" },
+  { label: "FVS4", ch: "\u180F" },
+  { label: "MVS", ch: "\u180E" },
+  { label: "NNBSP", ch: "\u202F" },
 ];
 
 const LATIN_LEGEND = [
@@ -55,70 +65,118 @@ const LATIN_LEGEND = [
   ["ĉ", "ᡂ"],
 ];
 
-const SAMPLES = [
+const MENK_SAMPLES = [
   {
     id: "zuil",
-    menk: "\uE318\uE2A9\uE27E\uE2F9",
+    value: "\uE318\uE2A9\uE27E\uE2F9",
     latin: "zʉil",
     label: { zh: "zʉil · 2 解", en: "zʉil · 2 solutions" },
   },
   {
     id: "ulaganudu",
-    menk: "\uE28C\uE2FA\uE26C\uE2EA\uE26C\uE2C0\uE290\uE313\uE28D",
+    value: "\uE28C\uE2FA\uE26C\uE2EA\uE26C\uE2C0\uE290\uE313\uE28D",
     latin: "ulaganudu",
     label: { zh: "ulaganudu · 2 解打平", en: "ulaganudu · 2 tied" },
   },
   {
     id: "baina",
-    menk: "\uE2C1\uE26C\uE281\uE2B6\uE26A",
+    value: "\uE2C1\uE26C\uE281\uE2B6\uE26A",
     latin: "baina",
     label: { zh: "baina · 分写 MVS", en: "baina · Chachlag MVS" },
   },
   {
     id: "sain",
-    menk: "\uE2FD\uE26C\uE281\uE2B5",
+    value: "\uE2FD\uE26C\uE281\uE2B5",
     latin: "sain",
     label: { zh: "sain · 试改 sein", en: "sain · try editing sein" },
   },
   {
     id: "monggol",
-    menk: "\uE2F1\uE289\uE2BD\uE2EA\uE289\uE2F9",
+    value: "\uE2F1\uE289\uE2BD\uE2EA\uE289\uE2F9",
     latin: "moŋgol",
     label: { zh: "moŋgol · 试改 muŋgul", en: "moŋgol · try muŋgul" },
   },
   {
     id: "du",
-    menk: "\uE310\uE2A7",
+    value: "\uE310\uE2A7",
     latin: "dʉ",
     label: { zh: "dʉ · 2 FVS", en: "dʉ · 2 FVS" },
   },
   {
     id: "kino",
-    menk: "\uE333\uE27F\uE2B9\uE286",
+    value: "\uE333\uE27F\uE2B9\uE286",
     latin: "kino",
     label: { zh: "kino · ᠺ/ᠻ", en: "kino · ᠺ/ᠻ" },
   },
 ];
 
+const UNICODE_SAMPLES = [
+  {
+    id: "u-baina",
+    value: "ᠪᠠᠢ\u180Cᠨ\u180B\u180Eᠠ\u180C",
+    label: { zh: "baina · 剥离 3 个冗余 FVS", en: "baina · strip 3 redundant FVS" },
+  },
+  {
+    id: "u-zuil-split",
+    value: "ᠵᠦ\u180Dᠢ\u180Cᠯ",
+    label: { zh: "zʉil · 保持原切分 (1 FVS)", en: "zʉil · preserve split (1 FVS)" },
+  },
+  {
+    id: "u-ho-tie",
+    value: "ᠬ\u180Dᠣ\u180C",
+    label: { zh: "ho · 2 解打平 (GB.A)", en: "ho · 2 tied (GB.A)" },
+  },
+  {
+    id: "u-ana-tie",
+    value: "ᠠᠨ\u180C\u180Eᠠ\u180C",
+    label: { zh: "an-a · 2 解打平 (MVS)", en: "an-a · 2 tied (MVS)" },
+  },
+  {
+    id: "u-buu-tie",
+    value: "ᠪᠦ\u180Bᠦ\u180D",
+    label: { zh: "bʉʉ · 助词 2 解打平", en: "bʉʉ · 2 tied (particle)" },
+  },
+  {
+    id: "u-to-repair",
+    value: "ᠲ\u180Bᠣ",
+    label: { zh: "to · 修复无效 FVS", en: "to · repair invalid FVS" },
+  },
+  {
+    id: "u-nnbsp",
+    value: "ᠪᠠᠢᠨ\u202Fᠠ",
+    label: { zh: "baina · NNBSP → MVS", en: "baina · NNBSP → MVS" },
+  },
+];
+
 const I18N = {
   zh: {
-    docTitle: "menk-to-utn57 · 蒙科立转 UTN #57 Unicode 在线演示 (WASM)",
+    docTitle: "menk-to-utn57 · 蒙科立 & 国际编码 UTN #57 在线演示 (WASM)",
     eyebrow: "PURE RUST · WEBASSEMBLY · 本地浏览器运行",
-    heroTitle: "蒙科立（Menk）→ 标准 UTN #57 Unicode 转换演示",
+    heroTitle: "蒙科立（Menk）& 国际编码（Unicode）→ 最少 FVS UTN #57",
     heroSubtitle:
-      "在浏览器内通过 WASM 直接运行 menk_word_and_latin_to_unicode：输入蒙科立词串会自动转写拉丁，可随时手动编辑拉丁字母（例如把 sain 改成 sein），并完整展示全部合法的最小 FVS 解法。",
+      "在浏览器内通过 WASM 直接运行：支持蒙科立词串转标准 UTN #57 Unicode（可编辑拉丁全解枚举），以及直接输入国际编码蒙古文单词并在保持字母顺序与逐字母字形切分不变的前提下最小化 FVS。",
     wasmLoading: "WASM 加载中...",
     wasmReady: "WASM 已就绪 · 本地运行",
     wasmFailed: "WASM 加载失败",
-    inputHeading: "输入 · 蒙科立词串与拉丁转写",
+    inputHeading: "输入 · 蒙科立 / 国际编码",
+    inputModeLabel: "输入编码",
+    modeMenk: "蒙科立 (Menk PUA)",
+    modeUnicode: "国际编码 (Unicode)",
     clear: "清空",
-    samplesLabel: "示例词（点击体验多解、分写 MVS、改拉丁）",
-    menkLabel: "蒙科立词串（U+E264..=U+E34F）",
-    menkPlaceholder: "粘贴或点击上方示例蒙科立词...",
+    samplesLabelMenk: "蒙科立示例词（多解、分写 MVS、可改拉丁）",
+    samplesLabelUnicode: "国际编码示例词（剥离冗余 FVS、保持原切分、打平多解、NNBSP→MVS）",
+    wordLabelMenk: "蒙科立词串（U+E264..=U+E34F）",
+    wordLabelUnicode: "国际编码蒙古文单词（U+1820..=U+1842 + 可选 FVS / MVS / NNBSP）",
+    wordPlaceholderMenk: "粘贴蒙科立词串（粘贴国际编码也会自动切换模式）...",
+    wordPlaceholderUnicode: "输入或粘贴国际编码蒙古文（粘贴蒙科立也会自动切换模式）...",
     menkPreviewCaption: "蒙科立",
+    unicodeInputCaption: "输入原词",
     utnPreviewCaption: "UTN #57",
+    minimizedCaption: "最小化",
+    unicodeControlsLabel: "快捷插入控制符：",
     unitsLabel: "UTN #57 字形",
-    menkCodesSummary: "查看蒙科立码位",
+    wordCodesSummaryMenk: "查看蒙科立码位",
+    wordCodesSummaryUnicode: "查看输入码位（含隐藏 FVS / MVS）",
     latinLabel: "单字符拉丁转写（可编辑）",
     latinPlaceholder: "留空自动转写，或手动编辑拉丁...",
     modeAuto: "自动转写 (get_standard_latin)",
@@ -131,12 +189,19 @@ const I18N = {
     kKa: "ᠺ U+183A（内蒙古 Ka）",
     kKha: "ᠻ U+183B（蒙古国 Kha）",
     latinLegendSummary: "展开 34 个单字符拉丁字母对照表",
+    unicodeInfoTitle: "国际编码最小化说明（minimize_unicode_fvs）",
+    unicodeInfoDesc:
+      "严格保持输入词的基础字母顺序（U+1820..=U+1842）和逐字母 UTN #57 字形切分不变（不会切换成其他切分路径），自动剥离冗余或无效 FVS、将词尾分写 NNBSP 规范为 MVS（U+180E），并返回该切分下的全部最少 FVS 解法。",
+    unicodeAutoHint:
+      "提示：仅支持单词（连续词干 + 可选词尾分写 MVS + ᠠ/ᠡ）；在输入框内直接粘贴蒙科立或国际编码词会自动切换模式。",
     outputHeading: "输出 · 全部匹配解法",
     countSolutions: (n) => `共 ${n} 个匹配解法`,
     countError: "无法匹配",
     countEmpty: "等待输入",
-    emptyState: "请输入蒙科立词串，或点击左侧任意示例词开始演示。",
+    emptyStateMenk: "请输入蒙科立词串，或点击左侧任意示例词开始演示。",
+    emptyStateUnicode: "请输入国际编码蒙古文单词，或点击左侧任意示例词开始演示。",
     fvsBadge: (n) => `${n} FVS`,
+    strippedBadge: (n) => `去除 ${n} 个冗余 FVS`,
     exactBadge: "精确最少 FVS",
     greedyBadge: "贪心回退 · 建议人工复核",
     copy: "复制",
@@ -149,31 +214,50 @@ const I18N = {
     errInvalidLatinTitle: "包含不支持的拉丁字符",
     errInvalidLatinDetail: (e) =>
       `第 ${e.index + 1} 个字符 '${e.char}' (${e.codepoint}) 不在 34 个单字符拉丁字母表内（不需要输入 MVS / FVS / 连字符）。`,
-    errShapeMismatchTitle: "字形与拉丁拼写不匹配",
-    errShapeMismatchDetail:
+    errInvalidLetterTitle: "包含非传统胡都木蒙古文字母",
+    errInvalidLetterDetail: (e) =>
+      `第 ${e.index + 1} 个字符 '${e.char}' (${e.codepoint}) 不在传统胡都木字母范围 U+1820..=U+1842 内。`,
+    errShapeMismatchTitleMenk: "字形与拉丁拼写不匹配",
+    errShapeMismatchDetailMenk:
       "当前编辑的拉丁拼写无法生成与左侧蒙科立词串相同的 UTN #57 字形。请检查字母数量或点击下方恢复自动转写。",
-    errTargetNormTitle: "目标字形规范化失败",
+    errShapeMismatchTitleUnicode: "不支持的单词结构或控制符",
+    errShapeMismatchDetailUnicode:
+      "国际编码模式仅支持单个蒙古文单词（一段连续词干 + 可选词尾分写 MVS/NNBSP + ᠠ/ᠡ）；不支持 ZWJ、ZWNJ、Nirugu、词中 MVS 或格助词 MVS。",
+    errTargetNormTitleMenk: "目标字形规范化失败",
+    errTargetNormTitleUnicode: "包含非蒙古文字符或无法规范化",
     errResetBtn: "恢复为自动转写拉丁",
     footerNote: "全程在浏览器本地 WebAssembly 进程内运行，不上传任何文本。",
   },
   en: {
-    docTitle: "menk-to-utn57 · Menk to UTN #57 Unicode WASM Demo",
+    docTitle: "menk-to-utn57 · Menk & Unicode UTN #57 WASM Demo",
     eyebrow: "PURE RUST · WEBASSEMBLY · RUNS LOCALLY IN BROWSER",
-    heroTitle: "Menk PUA → Standard UTN #57 Unicode Converter",
+    heroTitle: "Menk PUA & Unicode Mongolian → Minimal-FVS UTN #57",
     heroSubtitle:
-      "Runs menk_word_and_latin_to_unicode directly in your browser via WASM: auto-transcribes Menk words into editable single-character Latin (try changing sain → sein) and lists every valid minimal-FVS Unicode solution.",
+      "Runs directly in your browser via WASM: convert Menk PUA words with editable single-character Latin, or pass standard Unicode Mongolian words directly to strip redundant/invalid FVS while preserving base-letter order and exact per-letter shapes.",
     wasmLoading: "Loading WASM...",
     wasmReady: "WASM Ready · Client-side",
     wasmFailed: "WASM Failed",
-    inputHeading: "Input · Menk Word & Editable Latin",
+    inputHeading: "Input · Menk / Unicode",
+    inputModeLabel: "Input encoding",
+    modeMenk: "Menk PUA",
+    modeUnicode: "Unicode Mongolian",
     clear: "Clear",
-    samplesLabel: "Sample words (multi-solution, Chachlag MVS, editable Latin)",
-    menkLabel: "Menk PUA Word (U+E264..=U+E34F)",
-    menkPlaceholder: "Paste a Menk word or pick a sample above...",
+    samplesLabelMenk: "Menk samples (multi-solution, Chachlag MVS, editable Latin)",
+    samplesLabelUnicode:
+      "Unicode samples (strip redundant FVS, preserve split, tied solutions, NNBSP → MVS)",
+    wordLabelMenk: "Menk PUA Word (U+E264..=U+E34F)",
+    wordLabelUnicode: "Unicode Mongolian Word (U+1820..=U+1842 + optional FVS / MVS / NNBSP)",
+    wordPlaceholderMenk: "Paste a Menk word (pasting Unicode switches mode automatically)...",
+    wordPlaceholderUnicode:
+      "Type or paste Unicode Mongolian (pasting Menk switches mode automatically)...",
     menkPreviewCaption: "Menk",
+    unicodeInputCaption: "Input",
     utnPreviewCaption: "UTN #57",
+    minimizedCaption: "Minimized",
+    unicodeControlsLabel: "Quick insert controls:",
     unitsLabel: "UTN #57 Units",
-    menkCodesSummary: "Inspect Menk code points",
+    wordCodesSummaryMenk: "Inspect Menk code points",
+    wordCodesSummaryUnicode: "Inspect input code points (including hidden FVS / MVS)",
     latinLabel: "Single-Character Latin (Editable)",
     latinPlaceholder: "Auto-transcribed when empty, or edit freely...",
     modeAuto: "Auto (get_standard_latin)",
@@ -186,12 +270,20 @@ const I18N = {
     kKa: "ᠺ U+183A (Inner Mongolia Ka)",
     kKha: "ᠻ U+183B (Mongolia Kha)",
     latinLegendSummary: "Show 34-letter single-character Latin reference",
+    unicodeInfoTitle: "Unicode FVS Minimization (minimize_unicode_fvs)",
+    unicodeInfoDesc:
+      "Strictly preserves input base-letter order (U+1820..=U+1842) and exact per-letter UTN #57 shape splits without switching paths. Strips redundant/invalid FVS, normalizes Chachlag NNBSP to MVS (U+180E), and enumerates every minimal-FVS tie.",
+    unicodeAutoHint:
+      "Tip: Accepts single words only (one stem + optional Chachlag MVS + ᠠ/ᠡ). Pasting Menk or Unicode auto-switches input mode.",
     outputHeading: "Output · All Matching Solutions",
     countSolutions: (n) => (n === 1 ? "1 solution" : `${n} solutions`),
     countError: "Mismatch / Error",
     countEmpty: "Waiting for input",
-    emptyState: "Enter a Menk PUA word or pick any sample on the left to inspect all solutions.",
+    emptyStateMenk: "Enter a Menk PUA word or pick any sample on the left to inspect all solutions.",
+    emptyStateUnicode:
+      "Enter a Unicode Mongolian word or pick any sample on the left to minimize its FVS.",
     fvsBadge: (n) => `${n} FVS`,
+    strippedBadge: (n) => `Stripped ${n} FVS`,
     exactBadge: "Exact min FVS",
     greedyBadge: "Greedy fallback · Review",
     copy: "Copy",
@@ -204,16 +296,24 @@ const I18N = {
     errInvalidLatinTitle: "Unsupported Latin character",
     errInvalidLatinDetail: (e) =>
       `Character #${e.index + 1} '${e.char}' (${e.codepoint}) is not in the 34-letter single-character Latin inventory (omit MVS/FVS/hyphens).`,
-    errShapeMismatchTitle: "Shape mismatch",
-    errShapeMismatchDetail:
+    errInvalidLetterTitle: "Unsupported Mongolian-block letter",
+    errInvalidLetterDetail: (e) =>
+      `Character #${e.index + 1} '${e.char}' (${e.codepoint}) is outside Hudum Mongolian letters U+1820..=U+1842.`,
+    errShapeMismatchTitleMenk: "Shape mismatch",
+    errShapeMismatchDetailMenk:
       "The edited Latin spelling cannot produce the same UTN #57 glyph shape as this Menk word. Check the letters or reset to auto-transcribed Latin.",
-    errTargetNormTitle: "Target shape normalization error",
+    errShapeMismatchTitleUnicode: "Unsupported word structure or control character",
+    errShapeMismatchDetailUnicode:
+      "Unicode mode accepts single words only (one contiguous stem + optional Chachlag MVS/NNBSP + ᠠ/ᠡ). ZWJ, ZWNJ, Nirugu, mid-word MVS, and suffix MVS are not supported.",
+    errTargetNormTitleMenk: "Target shape normalization error",
+    errTargetNormTitleUnicode: "Non-Mongolian character or normalization error",
     errResetBtn: "Reset to auto-transcribed Latin",
     footerNote: "100% client-side WebAssembly — no text ever leaves your browser.",
   },
 };
 
 const CONTROL_LABELS = {
+  0x180a: "NIRUGU",
   0x180b: "FVS1",
   0x180c: "FVS2",
   0x180d: "FVS3",
@@ -221,12 +321,15 @@ const CONTROL_LABELS = {
   0x180f: "FVS4",
   0x200c: "ZWNJ",
   0x200d: "ZWJ",
+  0x202f: "NNBSP",
 };
 
 const state = {
   lang: navigator.language && navigator.language.toLowerCase().startsWith("en") ? "en" : "zh",
   wasmReady: false,
-  menk: SAMPLES[0].menk,
+  mode: "menk", // "menk" | "unicode"
+  menk: MENK_SAMPLES[0].value,
+  unicode: UNICODE_SAMPLES[0].value,
   latinCustom: null, // null => auto (pass None to WASM); string => custom edited
   useKha: false,
 };
@@ -240,18 +343,26 @@ const els = {
   wasmStatus: document.getElementById("wasm-status-pill"),
   inputHeading: document.getElementById("input-heading"),
   clearBtn: document.getElementById("clear-btn"),
+  inputModeLabel: document.getElementById("input-mode-label"),
+  modeMenk: document.getElementById("mode-menk"),
+  modeUnicode: document.getElementById("mode-unicode"),
   samplesLabel: document.getElementById("samples-label"),
   samplesList: document.getElementById("samples-list"),
-  menkLabel: document.getElementById("menk-label"),
-  menkCount: document.getElementById("menk-count"),
-  menkInput: document.getElementById("menk-input"),
-  menkPreviewCaption: document.getElementById("menk-preview-caption"),
-  menkVerticalPreview: document.getElementById("menk-vertical-preview"),
+  wordLabel: document.getElementById("word-label"),
+  wordCount: document.getElementById("word-count"),
+  wordInput: document.getElementById("word-input"),
+  wordPreviewCaption: document.getElementById("word-preview-caption"),
+  wordVerticalPreview: document.getElementById("word-vertical-preview"),
+  unicodeControlsBar: document.getElementById("unicode-controls-bar"),
+  unicodeControlsLabel: document.getElementById("unicode-controls-label"),
+  unicodeControlsButtons: document.getElementById("unicode-controls-buttons"),
   unitsBar: document.getElementById("units-bar"),
   unitsLabel: document.getElementById("units-label"),
   unitsList: document.getElementById("units-list"),
-  menkCodesSummary: document.getElementById("menk-codes-summary"),
-  menkCodepoints: document.getElementById("menk-codepoints"),
+  wordCodesDetails: document.getElementById("word-codes-details"),
+  wordCodesSummary: document.getElementById("word-codes-summary"),
+  wordCodepoints: document.getElementById("word-codepoints"),
+  latinBlock: document.getElementById("latin-block"),
   latinLabel: document.getElementById("latin-label"),
   latinModeBadge: document.getElementById("latin-mode-badge"),
   resetLatinBtn: document.getElementById("reset-latin-btn"),
@@ -264,6 +375,10 @@ const els = {
   kKha: document.getElementById("k-kha"),
   latinLegendSummary: document.getElementById("latin-legend-summary"),
   latinLegendGrid: document.getElementById("latin-legend-grid"),
+  unicodeInfoBlock: document.getElementById("unicode-info-block"),
+  unicodeInfoTitle: document.getElementById("unicode-info-title"),
+  unicodeInfoDesc: document.getElementById("unicode-info-desc"),
+  unicodeAutoHint: document.getElementById("unicode-auto-hint"),
   outputHeading: document.getElementById("output-heading"),
   solutionCountPill: document.getElementById("solution-count-pill"),
   errorBox: document.getElementById("error-box"),
@@ -277,6 +392,30 @@ const els = {
 
 function t() {
   return I18N[state.lang];
+}
+
+function currentWord() {
+  return state.mode === "menk" ? state.menk : state.unicode;
+}
+
+function detectInputMode(text) {
+  let hasMenk = false;
+  let hasUnicode = false;
+  for (const ch of text) {
+    const cp = ch.codePointAt(0);
+    if (cp >= 0xe264 && cp <= 0xe34f) {
+      hasMenk = true;
+    } else if (cp >= 0x1820 && cp <= 0x1842) {
+      hasUnicode = true;
+    }
+  }
+  if (hasMenk && !hasUnicode) {
+    return "menk";
+  }
+  if (hasUnicode && !hasMenk) {
+    return "unicode";
+  }
+  return null;
 }
 
 function formatCodepoint(cp) {
@@ -308,6 +447,16 @@ function buildStaticControls() {
     els.specialLatinButtons.appendChild(btn);
   }
 
+  els.unicodeControlsButtons.replaceChildren();
+  for (const item of UNICODE_CONTROL_BUTTONS) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "char-btn ctrl-btn";
+    btn.textContent = item.label;
+    btn.addEventListener("click", () => insertIntoWord(item.ch));
+    els.unicodeControlsButtons.appendChild(btn);
+  }
+
   els.latinLegendGrid.replaceChildren();
   for (const [lat, mgl] of LATIN_LEGEND) {
     const item = document.createElement("div");
@@ -326,19 +475,51 @@ function buildStaticControls() {
 
 function renderSamples() {
   els.samplesList.replaceChildren();
-  for (const sample of SAMPLES) {
+  const samples = state.mode === "menk" ? MENK_SAMPLES : UNICODE_SAMPLES;
+  const activeValue = currentWord();
+  for (const sample of samples) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = state.menk === sample.menk ? "sample-btn active" : "sample-btn";
+    btn.className = activeValue === sample.value ? "sample-btn active" : "sample-btn";
     btn.textContent = sample.label[state.lang];
     btn.addEventListener("click", () => {
-      state.menk = sample.menk;
-      state.latinCustom = null;
-      els.menkInput.value = state.menk;
+      if (state.mode === "menk") {
+        state.menk = sample.value;
+        state.latinCustom = null;
+      } else {
+        state.unicode = sample.value;
+        els.wordCodesDetails.open = true;
+      }
+      els.wordInput.value = sample.value;
       syncAndSolve();
     });
     els.samplesList.appendChild(btn);
   }
+}
+
+function applyModeUI() {
+  const dict = t();
+  const isMenk = state.mode === "menk";
+
+  els.modeMenk.classList.toggle("active", isMenk);
+  els.modeUnicode.classList.toggle("active", !isMenk);
+
+  els.samplesLabel.textContent = isMenk ? dict.samplesLabelMenk : dict.samplesLabelUnicode;
+  els.wordLabel.textContent = isMenk ? dict.wordLabelMenk : dict.wordLabelUnicode;
+  els.wordInput.placeholder = isMenk ? dict.wordPlaceholderMenk : dict.wordPlaceholderUnicode;
+  els.wordInput.className = isMenk
+    ? "text-input menk-text-input"
+    : "text-input unicode-text-input";
+  els.wordPreviewCaption.textContent = isMenk ? dict.menkPreviewCaption : dict.unicodeInputCaption;
+  els.wordVerticalPreview.className = isMenk ? "menk-vertical" : "utn-vertical";
+  els.wordCodesSummary.textContent = isMenk
+    ? dict.wordCodesSummaryMenk
+    : dict.wordCodesSummaryUnicode;
+  els.emptyState.textContent = isMenk ? dict.emptyStateMenk : dict.emptyStateUnicode;
+
+  els.unicodeControlsBar.hidden = isMenk;
+  els.latinBlock.hidden = !isMenk;
+  els.unicodeInfoBlock.hidden = isMenk;
 }
 
 function applyLanguage() {
@@ -363,12 +544,11 @@ function applyLanguage() {
 
   els.inputHeading.textContent = dict.inputHeading;
   els.clearBtn.textContent = dict.clear;
-  els.samplesLabel.textContent = dict.samplesLabel;
-  els.menkLabel.textContent = dict.menkLabel;
-  els.menkInput.placeholder = dict.menkPlaceholder;
-  els.menkPreviewCaption.textContent = dict.menkPreviewCaption;
+  els.inputModeLabel.textContent = dict.inputModeLabel;
+  els.modeMenk.textContent = dict.modeMenk;
+  els.modeUnicode.textContent = dict.modeUnicode;
+  els.unicodeControlsLabel.textContent = dict.unicodeControlsLabel;
   els.unitsLabel.textContent = dict.unitsLabel;
-  els.menkCodesSummary.textContent = dict.menkCodesSummary;
   els.latinLabel.textContent = dict.latinLabel;
   els.latinInput.placeholder = dict.latinPlaceholder;
   els.resetLatinBtn.textContent = dict.resetLatin;
@@ -378,15 +558,49 @@ function applyLanguage() {
   els.kKa.textContent = dict.kKa;
   els.kKha.textContent = dict.kKha;
   els.latinLegendSummary.textContent = dict.latinLegendSummary;
+  els.unicodeInfoTitle.textContent = dict.unicodeInfoTitle;
+  els.unicodeInfoDesc.textContent = dict.unicodeInfoDesc;
+  els.unicodeAutoHint.textContent = dict.unicodeAutoHint;
   els.outputHeading.textContent = dict.outputHeading;
-  els.emptyState.textContent = dict.emptyState;
   els.errorResetLatinBtn.textContent = dict.errResetBtn;
   els.footerNote.textContent = dict.footerNote;
 
+  applyModeUI();
   renderSamples();
   if (state.wasmReady) {
     syncAndSolve();
   }
+}
+
+function setMode(nextMode) {
+  if (state.mode === nextMode) {
+    return;
+  }
+  state.mode = nextMode;
+  els.wordInput.value = currentWord();
+  if (nextMode === "unicode") {
+    els.wordCodesDetails.open = true;
+  }
+  applyModeUI();
+  syncAndSolve();
+}
+
+function insertIntoWord(ch) {
+  const input = els.wordInput;
+  const start = input.selectionStart ?? input.value.length;
+  const end = input.selectionEnd ?? input.value.length;
+  const next = input.value.slice(0, start) + ch + input.value.slice(end);
+  input.value = next;
+  if (state.mode === "menk") {
+    state.menk = next;
+    state.latinCustom = null;
+  } else {
+    state.unicode = next;
+    els.wordCodesDetails.open = true;
+  }
+  input.focus();
+  input.setSelectionRange(start + ch.length, start + ch.length);
+  syncAndSolve();
 }
 
 function insertIntoLatin(ch) {
@@ -426,6 +640,7 @@ function renderUnits(units) {
 
 function renderError(err) {
   const dict = t();
+  const isMenk = state.mode === "menk";
   els.solutionsList.replaceChildren();
   els.emptyState.hidden = true;
   els.errorBox.hidden = false;
@@ -439,13 +654,23 @@ function renderError(err) {
   } else if (err.kind === "InvalidLatin") {
     els.errorTitle.textContent = dict.errInvalidLatinTitle;
     els.errorDetail.textContent = dict.errInvalidLatinDetail(err);
-    els.errorResetLatinBtn.hidden = state.latinCustom === null;
+    els.errorResetLatinBtn.hidden = !isMenk || state.latinCustom === null;
+  } else if (err.kind === "InvalidLetter") {
+    els.errorTitle.textContent = dict.errInvalidLetterTitle;
+    els.errorDetail.textContent = dict.errInvalidLetterDetail(err);
+    els.errorResetLatinBtn.hidden = true;
   } else if (err.kind === "ShapeMismatch") {
-    els.errorTitle.textContent = dict.errShapeMismatchTitle;
-    els.errorDetail.textContent = dict.errShapeMismatchDetail;
-    els.errorResetLatinBtn.hidden = state.latinCustom === null;
+    els.errorTitle.textContent = isMenk
+      ? dict.errShapeMismatchTitleMenk
+      : dict.errShapeMismatchTitleUnicode;
+    els.errorDetail.textContent = isMenk
+      ? dict.errShapeMismatchDetailMenk
+      : dict.errShapeMismatchDetailUnicode;
+    els.errorResetLatinBtn.hidden = !isMenk || state.latinCustom === null;
   } else {
-    els.errorTitle.textContent = dict.errTargetNormTitle;
+    els.errorTitle.textContent = isMenk
+      ? dict.errTargetNormTitleMenk
+      : dict.errTargetNormTitleUnicode;
     els.errorDetail.textContent = err.message || "Unknown error";
     els.errorResetLatinBtn.hidden = true;
   }
@@ -466,8 +691,9 @@ function copyText(text, btn) {
   });
 }
 
-function createSolutionCard(sol, index, menkText) {
+function createSolutionCard(sol, index, inputText, mode, inputFvsCount) {
   const dict = t();
+  const isMenk = mode === "menk";
   const card = document.createElement("article");
   card.className = "solution-card";
 
@@ -487,6 +713,13 @@ function createSolutionCard(sol, index, menkText) {
   fvsBadge.className = sol.fvs_count === 0 ? "sol-badge fvs-zero" : "sol-badge fvs-nonzero";
   fvsBadge.textContent = dict.fvsBadge(sol.fvs_count);
   badges.appendChild(fvsBadge);
+
+  if (!isMenk && typeof inputFvsCount === "number" && inputFvsCount > sol.fvs_count) {
+    const strippedBadge = document.createElement("span");
+    strippedBadge.className = "sol-badge stripped";
+    strippedBadge.textContent = dict.strippedBadge(inputFvsCount - sol.fvs_count);
+    badges.appendChild(strippedBadge);
+  }
 
   const methodBadge = document.createElement("span");
   methodBadge.className = sol.used_greedy_fallback ? "sol-badge greedy" : "sol-badge exact";
@@ -514,29 +747,29 @@ function createSolutionCard(sol, index, menkText) {
   const compare = document.createElement("div");
   compare.className = "glyph-compare";
 
-  const menkCol = document.createElement("div");
-  menkCol.className = "glyph-col";
-  const menkCap = document.createElement("span");
-  menkCap.className = "vertical-caption";
-  menkCap.textContent = dict.menkPreviewCaption;
-  const menkGlyph = document.createElement("span");
-  menkGlyph.className = "menk-vertical";
-  menkGlyph.textContent = menkText;
-  menkCol.appendChild(menkCap);
-  menkCol.appendChild(menkGlyph);
+  const srcCol = document.createElement("div");
+  srcCol.className = "glyph-col";
+  const srcCap = document.createElement("span");
+  srcCap.className = "vertical-caption";
+  srcCap.textContent = isMenk ? dict.menkPreviewCaption : dict.unicodeInputCaption;
+  const srcGlyph = document.createElement("span");
+  srcGlyph.className = isMenk ? "menk-vertical" : "utn-vertical";
+  srcGlyph.textContent = inputText;
+  srcCol.appendChild(srcCap);
+  srcCol.appendChild(srcGlyph);
 
   const utnCol = document.createElement("div");
   utnCol.className = "glyph-col utn-col";
   const utnCap = document.createElement("span");
   utnCap.className = "vertical-caption";
-  utnCap.textContent = dict.utnPreviewCaption;
+  utnCap.textContent = isMenk ? dict.utnPreviewCaption : dict.minimizedCaption;
   const utnGlyph = document.createElement("span");
   utnGlyph.className = "utn-vertical";
   utnGlyph.textContent = sol.unicode;
   utnCol.appendChild(utnCap);
   utnCol.appendChild(utnGlyph);
 
-  compare.appendChild(menkCol);
+  compare.appendChild(srcCol);
   compare.appendChild(utnCol);
 
   // Horizontal text + code points
@@ -608,20 +841,23 @@ function createSolutionCard(sol, index, menkText) {
 
 function syncAndSolve() {
   const dict = t();
-  const menkText = state.menk.trim();
-  const charLen = [...menkText].length;
-  els.menkCount.textContent = dict.charCount(charLen);
-  els.menkVerticalPreview.textContent = menkText;
-  renderCodepoints(els.menkCodepoints, menkText);
+  const isMenk = state.mode === "menk";
+  const wordText = currentWord().trim();
+  const charLen = [...wordText].length;
+  els.wordCount.textContent = dict.charCount(charLen);
+  els.wordVerticalPreview.textContent = wordText;
+  renderCodepoints(els.wordCodepoints, wordText);
   renderSamples();
-  updateLatinBadge();
+  if (isMenk) {
+    updateLatinBadge();
+  }
 
   if (!state.wasmReady) {
     return;
   }
 
-  if (menkText.length === 0) {
-    if (state.latinCustom === null) {
+  if (wordText.length === 0) {
+    if (isMenk && state.latinCustom === null) {
       els.latinInput.value = "";
     }
     renderUnits([]);
@@ -633,21 +869,26 @@ function syncAndSolve() {
     return;
   }
 
-  if (state.latinCustom === null) {
-    try {
-      els.latinInput.value = infer_standard_latin(menkText);
-    } catch {
-      els.latinInput.value = "";
+  let rawJson;
+  if (isMenk) {
+    if (state.latinCustom === null) {
+      try {
+        els.latinInput.value = infer_standard_latin(wordText);
+      } catch {
+        els.latinInput.value = "";
+      }
     }
+    const trimmedLatin = state.latinCustom === null ? "" : state.latinCustom.trim();
+    const latinArg = trimmedLatin === "" ? undefined : trimmedLatin;
+    rawJson = resolve_menk_to_unicode(wordText, latinArg, state.useKha);
+  } else {
+    rawJson = minimize_unicode_fvs_json(wordText);
   }
 
-  const trimmedLatin = state.latinCustom === null ? "" : state.latinCustom.trim();
-  const latinArg = trimmedLatin === "" ? undefined : trimmedLatin;
-  const rawJson = resolve_menk_to_unicode(menkText, latinArg, state.useKha);
   const payload = JSON.parse(rawJson);
 
   if (!payload.ok) {
-    if (payload.error.kind === "InvalidMenkChar") {
+    if (!isMenk || payload.error.kind === "InvalidMenkChar") {
       renderUnits([]);
     }
     renderError(payload.error);
@@ -665,7 +906,9 @@ function syncAndSolve() {
     solutions.length > 1 ? "count-pill multi" : "count-pill";
 
   for (let i = 0; i < solutions.length; i += 1) {
-    els.solutionsList.appendChild(createSolutionCard(solutions[i], i, menkText));
+    els.solutionsList.appendChild(
+      createSolutionCard(solutions[i], i, wordText, state.mode, payload.input_fvs_count)
+    );
   }
 }
 
@@ -679,9 +922,25 @@ function bindEvents() {
     applyLanguage();
   });
 
-  els.menkInput.addEventListener("input", () => {
-    state.menk = els.menkInput.value;
-    state.latinCustom = null;
+  els.modeMenk.addEventListener("click", () => setMode("menk"));
+  els.modeUnicode.addEventListener("click", () => setMode("unicode"));
+
+  els.wordInput.addEventListener("input", () => {
+    const val = els.wordInput.value;
+    const detected = detectInputMode(val);
+    if (detected && detected !== state.mode) {
+      state.mode = detected;
+      if (detected === "unicode") {
+        els.wordCodesDetails.open = true;
+      }
+      applyModeUI();
+    }
+    if (state.mode === "menk") {
+      state.menk = val;
+      state.latinCustom = null;
+    } else {
+      state.unicode = val;
+    }
     syncAndSolve();
   });
 
@@ -698,10 +957,14 @@ function bindEvents() {
   els.errorResetLatinBtn.addEventListener("click", resetLatin);
 
   els.clearBtn.addEventListener("click", () => {
-    state.menk = "";
-    state.latinCustom = null;
-    els.menkInput.value = "";
-    els.latinInput.value = "";
+    if (state.mode === "menk") {
+      state.menk = "";
+      state.latinCustom = null;
+      els.latinInput.value = "";
+    } else {
+      state.unicode = "";
+    }
+    els.wordInput.value = "";
     syncAndSolve();
   });
 
@@ -722,7 +985,7 @@ function bindEvents() {
 async function bootstrap() {
   buildStaticControls();
   bindEvents();
-  els.menkInput.value = state.menk;
+  els.wordInput.value = currentWord();
   els.wasmStatus.classList.add("loading");
   applyLanguage();
 

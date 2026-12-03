@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- TODO(security): Static hosts should also set HTTP headers: X-Frame-Options: DENY, Content-Security-Policy: frame-ancestors 'none', and X-Content-Type-Options: nosniff. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none';">
-  <title>menk-to-utn57 · Menk to UTN #57 Unicode WASM Demo</title>
+  <title>menk-to-utn57 · Menk &amp; Unicode UTN #57 WASM Demo</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -41,6 +41,14 @@
           <button type="button" class="text-button" id="clear-btn"></button>
         </div>
 
+        <div class="mode-bar">
+          <span class="field-label" id="input-mode-label"></span>
+          <div class="segmented" role="group" aria-label="Input encoding mode">
+            <button type="button" id="mode-menk" class="seg-btn active" data-mode="menk"></button>
+            <button type="button" id="mode-unicode" class="seg-btn" data-mode="unicode"></button>
+          </div>
+        </div>
+
         <div class="samples-block">
           <span class="field-label" id="samples-label"></span>
           <div class="samples" id="samples-list"></div>
@@ -48,33 +56,37 @@
 
         <div class="field-block">
           <div class="field-row">
-            <label class="field-label" for="menk-input" id="menk-label"></label>
-            <span class="meta-hint" id="menk-count"></span>
+            <label class="field-label" for="word-input" id="word-label"></label>
+            <span class="meta-hint" id="word-count"></span>
           </div>
           <div class="menk-editor-row">
             <input
-              id="menk-input"
+              id="word-input"
               class="text-input menk-text-input"
               type="text"
               autocomplete="off"
               spellcheck="false"
             >
             <div class="menk-vertical-box" aria-live="polite">
-              <span class="vertical-caption" id="menk-preview-caption"></span>
-              <span id="menk-vertical-preview" class="menk-vertical"></span>
+              <span class="vertical-caption" id="word-preview-caption"></span>
+              <span id="word-vertical-preview" class="menk-vertical"></span>
             </div>
+          </div>
+          <div class="toolbar" id="unicode-controls-bar" hidden>
+            <span class="toolbar-label" id="unicode-controls-label"></span>
+            <div class="toolbar-buttons" id="unicode-controls-buttons"></div>
           </div>
           <div class="units-bar" id="units-bar" hidden>
             <span class="units-label" id="units-label"></span>
             <div class="units-list" id="units-list"></div>
           </div>
-          <details class="code-details" id="menk-codes-details">
-            <summary id="menk-codes-summary"></summary>
-            <div class="codepoints" id="menk-codepoints"></div>
+          <details class="code-details" id="word-codes-details">
+            <summary id="word-codes-summary"></summary>
+            <div class="codepoints" id="word-codepoints"></div>
           </details>
         </div>
 
-        <div class="field-block latin-block">
+        <div class="field-block latin-block" id="latin-block">
           <div class="field-row">
             <label class="field-label" for="latin-input" id="latin-label"></label>
             <div class="latin-controls">
@@ -107,6 +119,12 @@
             <summary id="latin-legend-summary"></summary>
             <div class="legend-grid" id="latin-legend-grid"></div>
           </details>
+        </div>
+
+        <div class="field-block unicode-info-block" id="unicode-info-block" hidden>
+          <span class="field-label" id="unicode-info-title"></span>
+          <p class="field-help" id="unicode-info-desc"></p>
+          <p class="field-help unicode-auto-hint" id="unicode-auto-hint"></p>
         </div>
       </section>
 

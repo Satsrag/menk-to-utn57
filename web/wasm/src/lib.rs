@@ -2,12 +2,20 @@
 //!
 //! `menk-to-utn57` 的浏览器 WebAssembly 绑定。
 
+use menk_to_utn57::mongol_norm::{Locale, Shaper};
 use menk_to_utn57::{
-    get_standard_latin, menk_word_and_latin_to_unicode_with_k, menk_word_to_utn57, Fvs, KLetter,
-    Position, ResolveError, Solution, UnitPosition,
+    get_standard_latin, menk_word_and_latin_to_unicode_with_k, menk_word_to_utn57,
+    minimize_unicode_fvs, Fvs, KLetter, Position, ResolveError, Solution, UnitPosition,
+    WrittenUnit,
 };
 use std::fmt::Write as _;
+use std::sync::OnceLock;
 use wasm_bindgen::prelude::*;
+
+fn default_shaper() -> &'static Shaper {
+    static SHAPER: OnceLock<Shaper> = OnceLock::new();
+    SHAPER.get_or_init(|| Shaper::new(Locale::Mng))
+}
 
 fn push_json_str(out: &mut String, s: &str) {
     out.push('"');
@@ -33,6 +41,15 @@ fn position_name(pos: Position) -> &'static str {
         Position::Init => "Init",
         Position::Medi => "Medi",
         Position::Fina => "Fina",
+    }
+}
+
+fn position_lowercase(pos: Position) -> &'static str {
+    match pos {
+        Position::Isol => "isol",
+        Position::Init => "init",
+        Position::Medi => "medi",
+        Position::Fina => "fina",
     }
 }
 
@@ -174,6 +191,58 @@ pub fn resolve_menk_to_unicode(menk_word: &str, latin: Option<String>, use_kha: 
         }
         let label = format!("{}:{}", u.unit.as_str(), unit_position_name(u.position));
         push_json_str(&mut out, &label);
+    }
+    out.push_str("],\"solutions\":");
+    push_solutions_json(&mut out, &solutions);
+    out.push('}');
+    out
+}
+
+/// Minimize `FVS` on a standard Unicode Mongolian word (`U+1820..=U+1842` with optional `FVS` and
+/// Chachlag `MVS`/`NNBSP`) while preserving base-letter order and per-letter UTN #57 shape splits,
+/// returning a JSON payload containing extracted UTN #57 units, input FVS count, and all minimal-FVS
+/// [`Solution`]s (or a structured error object).
+#[wasm_bindgen]
+pub fn minimize_unicode_fvs_json(word: &str) -> String {
+    let solutions = match minimize_unicode_fvs(word) {
+        Ok(s) => s,
+        Err(e) => return error_json(&e),
+    };
+
+    let shaper = default_shaper();
+    let details = match shaper.shape_detailed(word) {
+        Ok(d) => d,
+        Err(e) => return error_json(&ResolveError::TargetNormalization(e)),
+    };
+
+    let input_fvs_count = word
+        .chars()
+        .filter(|&ch| Fvs::from_cp(ch as u32).is_some())
+        .count();
+
+    let mut out = String::new();
+    let _ = write!(
+        out,
+        "{{\"ok\":true,\"input_fvs_count\":{input_fvs_count},\"units\":["
+    );
+    let mut first_unit = true;
+    for tok in &details {
+        for unit in &tok.written {
+            if !first_unit {
+                out.push(',');
+            }
+            first_unit = false;
+            let pos_label = if matches!(
+                unit,
+                WrittenUnit::Mvs | WrittenUnit::Nirugu | WrittenUnit::Zwj | WrittenUnit::Zwnj
+            ) {
+                "control"
+            } else {
+                position_lowercase(tok.position)
+            };
+            let label = format!("{}:{}", unit.as_str(), pos_label);
+            push_json_str(&mut out, &label);
+        }
     }
     out.push_str("],\"solutions\":");
     push_solutions_json(&mut out, &solutions);
