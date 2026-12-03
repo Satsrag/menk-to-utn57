@@ -124,7 +124,7 @@ const UNICODE_SAMPLES = [
   {
     id: "u-ho-tie",
     value: "ᠬ\u180Dᠣ\u180C",
-    label: { zh: "ho · 2 解打平 (GB.A)", en: "ho · 2 tied (GB.A)" },
+    label: { zh: "ho · 2 解打平 (直接 FVS 排 #1)", en: "ho · 2 tied (direct FVS #1)" },
   },
   {
     id: "u-ana-tie",
@@ -191,7 +191,7 @@ const I18N = {
     latinLegendSummary: "展开 34 个单字符拉丁字母对照表",
     unicodeInfoTitle: "国际编码最小化说明（minimize_unicode_fvs）",
     unicodeInfoDesc:
-      "严格保持输入词的基础字母顺序（U+1820..=U+1842）和逐字母 UTN #57 字形切分不变（不会切换成其他切分路径），自动剥离冗余或无效 FVS、将词尾分写 NNBSP 规范为 MVS（U+180E），并返回该切分下的全部最少 FVS 解法。",
+      "严格保持输入词的基础字母顺序（U+1820..=U+1842）和逐字母 UTN #57 字形切分不变（不会切换成其他切分路径），自动剥离冗余或无效 FVS、将词尾分写 NNBSP 规范为 MVS（U+180E），并返回该切分下的全部最少 FVS 解法（直接改变本字母字形的解排在 #1）。",
     unicodeAutoHint:
       "提示：仅支持单词（连续词干 + 可选词尾分写 MVS + ᠠ/ᠡ）；在输入框内直接粘贴蒙科立或国际编码词会自动切换模式。",
     outputHeading: "输出 · 全部匹配解法",
@@ -272,7 +272,7 @@ const I18N = {
     latinLegendSummary: "Show 34-letter single-character Latin reference",
     unicodeInfoTitle: "Unicode FVS Minimization (minimize_unicode_fvs)",
     unicodeInfoDesc:
-      "Strictly preserves input base-letter order (U+1820..=U+1842) and exact per-letter UTN #57 shape splits without switching paths. Strips redundant/invalid FVS, normalizes Chachlag NNBSP to MVS (U+180E), and enumerates every minimal-FVS tie.",
+      "Strictly preserves input base-letter order (U+1820..=U+1842) and exact per-letter UTN #57 shape splits without switching paths. Strips redundant/invalid FVS, normalizes Chachlag NNBSP to MVS (U+180E), and lists every minimal-FVS tie with direct FVS placements ranked #1.",
     unicodeAutoHint:
       "Tip: Accepts single words only (one stem + optional Chachlag MVS + ᠠ/ᠡ). Pasting Menk or Unicode auto-switches input mode.",
     outputHeading: "Output · All Matching Solutions",
