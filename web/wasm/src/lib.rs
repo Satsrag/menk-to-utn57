@@ -160,8 +160,16 @@ pub fn infer_standard_latin(menk_word: &str) -> Result<String, JsValue> {
 /// extracted UTN #57 written units, inferred Latin, and all minimal-FVS [`Solution`]s (or a
 /// structured error object).
 #[wasm_bindgen]
-pub fn resolve_menk_to_unicode(menk_word: &str, latin: Option<String>, use_kha: bool) -> String {
-    let k_letter = if use_kha { KLetter::Kha } else { KLetter::Ka };
+pub fn resolve_menk_to_unicode(
+    menk_word: &str,
+    latin: Option<String>,
+    use_kha: Option<bool>,
+) -> String {
+    let k_letter = if use_kha.unwrap_or(false) {
+        KLetter::Kha
+    } else {
+        KLetter::Ka
+    };
 
     let units = match menk_word_to_utn57(menk_word) {
         Ok(u) => u,
@@ -202,8 +210,8 @@ pub fn resolve_menk_to_unicode(menk_word: &str, latin: Option<String>, use_kha: 
 /// Chachlag `MVS`/`NNBSP`) while preserving base-letter order and per-letter UTN #57 shape splits,
 /// returning a JSON payload containing extracted UTN #57 units, input FVS count, and all minimal-FVS
 /// [`Solution`]s (or a structured error object).
-#[wasm_bindgen]
-pub fn minimize_unicode_fvs_json(word: &str) -> String {
+#[wasm_bindgen(js_name = minimize_unicode_fvs)]
+pub fn wasm_minimize_unicode_fvs(word: &str) -> String {
     let solutions = match minimize_unicode_fvs(word) {
         Ok(s) => s,
         Err(e) => return error_json(&e),
