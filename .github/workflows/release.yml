@@ -1,0 +1,181 @@
+name: Build and Publish JS/WASM Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Test, build, and verify JS/WASM assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify release tag matches Cargo.toml and is on main
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version=$(python3 -c 'import tomllib, pathlib; print(tomllib.loads(pathlib.Path("Cargo.toml").read_text())["package"]["version"])')
+          wasm_version=$(python3 -c 'import tomllib, pathlib; print(tomllib.loads(pathlib.Path("web/wasm/Cargo.toml").read_text())["package"]["version"])')
+          test "$version" = "$wasm_version"
+          test "$RELEASE_TAG" = "v$version"
+          git fetch --force origin main:refs/remotes/origin/main --no-tags
+          git merge-base --is-ancestor HEAD refs/remotes/origin/main
+          echo "Verified tag $RELEASE_TAG matches Cargo.toml ($version) on main"
+
+      - name: Run Rust formatting, clippy, and release tests
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+          cargo test --release
+          cargo fmt --manifest-path web/wasm/Cargo.toml --check
+          cargo clippy --manifest-path web/wasm/Cargo.toml --target wasm32-unknown-unknown --locked -- -D warnings
+
+      - name: Read pinned wasm-bindgen version
+        id: bindgen
+        run: |
+          version=$(python3 -c 'import tomllib, pathlib; data=tomllib.loads(pathlib.Path("web/wasm/Cargo.lock").read_text()); print(next(p["version"] for p in data["package"] if p["name"] == "wasm-bindgen"))')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Cache wasm-bindgen-cli
+        id: cache-bindgen
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-bindgen
+          key: wasm-bindgen-cli-${{ runner.os }}-${{ steps.bindgen.outputs.version }}
+
+      - name: Install wasm-bindgen-cli
+        if: steps.cache-bindgen.outputs.cache-hit != 'true'
+        run: cargo install wasm-bindgen-cli --version "${{ steps.bindgen.outputs.version }}" --locked
+
+      - name: Build WASM and package release assets
+        run: |
+          ./web/build.sh
+          python3 ./web/package-release.py --out-dir web/dist
+          (cd web/dist && sha256sum -c SHA256SUMS.txt)
+
+      - name: Smoke-test zip package and standalone JS bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp_zip=$(mktemp -d)
+          tmp_standalone_sync=$(mktemp -d)
+          tmp_standalone_async=$(mktemp -d)
+
+          unzip -q web/dist/menk-to-utn57-js-v*.zip -d "$tmp_zip"
+          cp web/dist/menk_to_utn57.standalone.js "$tmp_standalone_sync/"
+          cp web/dist/menk_to_utn57.standalone.js "$tmp_standalone_async/"
+
+          # 1) Standard zip package (ESM + .wasm)
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import path from "node:path";
+            import { pathToFileURL } from "node:url";
+            const dir = path.join(process.argv[1], "menk-to-utn57");
+            const mod = await import(pathToFileURL(path.join(dir, "menk_to_utn57.js")).href);
+            await mod.default({ module_or_path: fs.readFileSync(path.join(dir, "menk_to_utn57_bg.wasm")) });
+            if (mod.infer_standard_latin("\uE2C1\uE26C\uE281\uE2B6\uE26A") !== "baina") throw new Error("zip infer failed");
+            const m = JSON.parse(mod.resolve_menk_to_unicode("\uE2C1\uE26C\uE281\uE2B6\uE26A"));
+            if (!m.ok || m.solutions[0].unicode !== "ᠪᠠᠢᠨ\u180Eᠠ") throw new Error("zip resolve failed");
+            const u = JSON.parse(mod.minimize_unicode_fvs("ᠬ\u180Dᠣ\u180C"));
+            if (!u.ok || u.solutions[0].unicode !== "ᠬᠣ\u180C") throw new Error("zip minimize failed");
+          ' "$tmp_zip"
+
+          # 2) Standalone single-file JS (zero-init synchronous call, no .wasm file present)
+          node --input-type=module -e '
+            import path from "node:path";
+            import { pathToFileURL } from "node:url";
+            const { infer_standard_latin, resolve_menk_to_unicode, minimize_unicode_fvs } = await import(
+              pathToFileURL(path.join(process.argv[1], "menk_to_utn57.standalone.js")).href
+            );
+            if (infer_standard_latin("\uE2C1\uE26C\uE281\uE2B6\uE26A") !== "baina") throw new Error("standalone sync infer failed");
+            const m = JSON.parse(resolve_menk_to_unicode("\uE2C1\uE26C\uE281\uE2B6\uE26A"));
+            if (!m.ok || m.solutions[0].unicode !== "ᠪᠠᠢᠨ\u180Eᠠ") throw new Error("standalone sync resolve failed");
+            const u = JSON.parse(minimize_unicode_fvs("ᠪᠠᠢ\u180Cᠨ\u180B\u202Fᠠ\u180C"));
+            if (!u.ok || u.solutions[0].unicode !== "ᠪᠠᠢᠨ\u180Eᠠ") throw new Error("standalone sync minimize failed");
+          ' "$tmp_standalone_sync"
+
+          # 3) Standalone single-file JS (explicit `await init()`, no .wasm file present)
+          node --input-type=module -e '
+            import path from "node:path";
+            import { pathToFileURL } from "node:url";
+            const mod = await import(pathToFileURL(path.join(process.argv[1], "menk_to_utn57.standalone.js")).href);
+            await mod.default();
+            const u = JSON.parse(mod.minimize_unicode_fvs("ᠬ\u180Dᠣ\u180C"));
+            if (!u.ok || JSON.stringify(u.solutions.map(s => s.unicode)) !== JSON.stringify(["ᠬᠣ\u180C", "ᠬ\u180Dᠣ"])) {
+              throw new Error("standalone async minimize failed");
+            }
+          ' "$tmp_standalone_async"
+
+      - name: Upload packaged JS/WASM artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: js-wasm-release-assets
+          path: web/dist/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download packaged JS/WASM artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: js-wasm-release-assets
+          path: dist
+
+      - name: Create or update GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber --repo "$REPO"
+          else
+            flags=()
+            if [[ "$TAG" == *-* ]]; then
+              flags+=(--prerelease)
+            fi
+            gh release create "$TAG" dist/* \
+              --repo "$REPO" \
+              --title "$TAG" \
+              --generate-notes \
+              "${flags[@]}"
+          fi

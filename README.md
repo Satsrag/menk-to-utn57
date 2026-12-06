@@ -1,6 +1,6 @@
 # menk-to-utn57
 
-[English](#english) | [中文](#中文) | [Live WASM Demo](https://www.satsrag.dev/menk-to-utn57/)
+[English](#english) | [中文](#中文) | [Live WASM Demo](https://www.satsrag.dev/menk-to-utn57/) | [Releases (JS/WASM)](https://github.com/Satsrag/menk-to-utn57/releases)
 
 ---
 
@@ -11,6 +11,7 @@
 
 - Extracts positioned [UTN #57](https://www.unicode.org/notes/tn57/) written units (`PositionedWrittenUnit`) and single-character Mongolian Latin (`get_standard_latin`) from **Menk** PUA words (`U+E264..=U+E34F`).
 - Resolves a Menk word + optional Latin spelling (`menk_word_and_latin_to_unicode`), or UTN #57 written units + pure Unicode Mongolian letters (`written_units_and_letters_to_unicode`), automatically deducing Chachlag `MVS` (`U+180E`) and returning **all** matching minimal-FVS standard Unicode Mongolian [`Solution`](src/resolve.rs)s (verified in-process by [`mongol-norm`](https://crates.io/crates/mongol-norm), `wasm32` compatible).
+- Minimizes `FVS` directly on standard **Unicode Mongolian** words (`minimize_unicode_fvs`) while strictly preserving both input base-letter order (`U+1820..=U+1842`) and each letter's exact UTN #57 shape split (`Shaper::shape_detailed`).
 
 ### Installation
 
@@ -113,6 +114,61 @@ assert_eq!(solutions[0].letters[2].fvs, Some(Fvs::Fvs1));
 assert_eq!(solutions[1].unicode, "ᠨᠠ\u{180B}ᠠᠯ");
 ```
 
+#### 3. Minimize FVS on standard Unicode Mongolian (`minimize_unicode_fvs`)
+
+Pass a standard Unicode Mongolian word (`U+1820..=U+1842` with optional `FVS` and Chachlag `MVS`/`NNBSP`) to strip redundant or invalid `FVS` while strictly keeping both input base-letter order and each letter's exact UTN #57 shape split:
+
+```rust
+use menk_to_utn57::{minimize_unicode_fvs, WrittenUnit};
+
+// 1) Strip redundant FVS and normalize Chachlag NNBSP (U+202F) -> MVS (U+180E)
+let baina = minimize_unicode_fvs("ᠪᠠᠢ\u{180C}ᠨ\u{180B}\u{202F}ᠠ\u{180C}").unwrap();
+assert_eq!(baina.len(), 1);
+assert_eq!(baina[0].unicode, "ᠪᠠᠢᠨ\u{180E}ᠠ");
+assert_eq!(baina[0].fvs_count, 0);
+
+// 2) Preserve the input's exact per-letter split (does NOT collapse into 0-FVS "ᠵᠦᠢᠯ")
+let zuil_split = minimize_unicode_fvs("ᠵᠦ\u{180D}ᠢ\u{180C}ᠯ").unwrap();
+assert_eq!(zuil_split.len(), 1);
+assert_eq!(zuil_split[0].unicode, "ᠵᠦ\u{180D}ᠢᠯ");
+assert_eq!(zuil_split[0].letters[1].written, [WrittenUnit::O]);
+assert_eq!(zuil_split[0].letters[2].written, [WrittenUnit::I, WrittenUnit::I]);
+
+// 3) Same-path minimal-FVS ties: all valid placements are returned with direct FVS ranked #1
+let ho = minimize_unicode_fvs("ᠬ\u{180D}ᠣ\u{180C}").unwrap();
+assert_eq!(ho.len(), 2);
+assert_eq!(ho[0].unicode, "ᠬᠣ\u{180C}"); // #1: direct FVS on 'ᠣ'
+assert_eq!(ho[1].unicode, "ᠬ\u{180D}ᠣ"); // #2: cross-letter GB.A FVS on 'ᠬ'
+
+// 4) Repair invalid/ignored FVS into valid minimal UTN #57
+let repaired = minimize_unicode_fvs("ᠲ\u{180B}ᠣ").unwrap();
+assert_eq!(repaired[0].unicode, "ᠲᠣ\u{180C}");
+```
+
+#### 4. JavaScript / WebAssembly (GitHub Releases)
+
+Pre-built JavaScript / WebAssembly bundles are attached to every [GitHub Release](https://github.com/Satsrag/menk-to-utn57/releases):
+
+- **`menk_to_utn57.standalone.js`** (+ `.d.ts`): single-file ES module with Base64-inlined WASM (no separate `.wasm` file to host).
+- **`menk-to-utn57-js-v<version>.zip`**: standard `wasm-bindgen` ESM + `menk_to_utn57_bg.wasm` + TypeScript declarations.
+
+```js
+// Single-file standalone bundle (Browser, Node.js, Deno, Bun)
+import init, {
+  infer_standard_latin,
+  resolve_menk_to_unicode,
+  minimize_unicode_fvs,
+} from "./menk_to_utn57.standalone.js";
+
+await init(); // optional in Node/Deno/Bun/Workers; recommended on browser main thread
+
+const menkRes = JSON.parse(resolve_menk_to_unicode("\uE2C1\uE26C\uE281\uE2B6\uE26A"));
+console.log(menkRes.solutions[0].unicode); // "ᠪᠠᠢᠨ᠎ᠠ"
+
+const uniRes = JSON.parse(minimize_unicode_fvs("ᠪᠠᠢ\u180Cᠨ\u180B\u202Fᠠ\u180C"));
+console.log(uniRes.solutions[0].unicode); // "ᠪᠠᠢᠨ᠎ᠠ"
+```
+
 ---
 
 <a id="中文"></a>
@@ -122,6 +178,7 @@ assert_eq!(solutions[1].unicode, "ᠨᠠ\u{180B}ᠠᠯ");
 
 - 将**蒙科立**（Menk PUA，`U+E264..=U+E34F`）词串提取为带位置的 [UTN #57](https://www.unicode.org/notes/tn57/) 书写单元（`PositionedWrittenUnit`）和单字符拉丁转写（`get_standard_latin`）。
 - 结合**蒙科立词串 + 可选拉丁转写**（`menk_word_and_latin_to_unicode`），或**UTN #57 书写单元 + 纯蒙古文基础字母串**（`written_units_and_letters_to_unicode`），自动推导词尾分写 `Chachlag` 的 `MVS`（`U+180E`），枚举**全部**匹配的最小 FVS 标准 Unicode 蒙古文解法（[`Solution`](src/resolve.rs)），全程经 [`mongol-norm`](https://crates.io/crates/mongol-norm) 进程内校验（支持 `wasm32`）。
+- 直接接收**国际编码（Unicode）蒙古文**单词（`minimize_unicode_fvs`），在严格保持原词基础字母顺序（`U+1820..=U+1842`）与逐字母 UTN #57 字形切分（`Shaper::shape_detailed`）不变的前提下剥离冗余/无效 `FVS`，获取全部最少 FVS 解法。
 
 ### 安装
 
@@ -222,6 +279,61 @@ assert_eq!(solutions.len(), 2);
 assert_eq!(solutions[0].unicode, "ᠨᠠᠠ\u{180B}ᠯ");
 assert_eq!(solutions[0].letters[2].fvs, Some(Fvs::Fvs1));
 assert_eq!(solutions[1].unicode, "ᠨᠠ\u{180B}ᠠᠯ");
+```
+
+#### 3. 国际编码蒙古文最小化 FVS（`minimize_unicode_fvs`）
+
+直接传入标准国际编码蒙古文单词（`U+1820..=U+1842` + 可选 `FVS` 与分写 `MVS`/`NNBSP`），在**保持基础字母顺序和输入文字逐字母字形切分不变**的前提下剥离冗余或无效 `FVS`，返回全部最少 FVS 解法：
+
+```rust
+use menk_to_utn57::{minimize_unicode_fvs, WrittenUnit};
+
+// 1) 剥离冗余 FVS，并将词尾分写 NNBSP (U+202F) 统一规范为 MVS (U+180E)
+let baina = minimize_unicode_fvs("ᠪᠠᠢ\u{180C}ᠨ\u{180B}\u{202F}ᠠ\u{180C}").unwrap();
+assert_eq!(baina.len(), 1);
+assert_eq!(baina[0].unicode, "ᠪᠠᠢᠨ\u{180E}ᠠ");
+assert_eq!(baina[0].fvs_count, 0);
+
+// 2) 严格保持原词的逐字母切分（不会切换成 0-FVS 的另一条切分路径 "ᠵᠦᠢᠯ"）
+let zuil_split = minimize_unicode_fvs("ᠵᠦ\u{180D}ᠢ\u{180C}ᠯ").unwrap();
+assert_eq!(zuil_split.len(), 1);
+assert_eq!(zuil_split[0].unicode, "ᠵᠦ\u{180D}ᠢᠯ");
+assert_eq!(zuil_split[0].letters[1].written, [WrittenUnit::O]);
+assert_eq!(zuil_split[0].letters[2].written, [WrittenUnit::I, WrittenUnit::I]);
+
+// 3) 同切分最小 FVS 打平多解：全部保留，直接改变本字母字形的解排在 #1
+let ho = minimize_unicode_fvs("ᠬ\u{180D}ᠣ\u{180C}").unwrap();
+assert_eq!(ho.len(), 2);
+assert_eq!(ho[0].unicode, "ᠬᠣ\u{180C}"); // #1：直接作用于变形字母 'ᠣ'
+assert_eq!(ho[1].unicode, "ᠬ\u{180D}ᠣ"); // #2：跨字母 GB.A 规则作用于 'ᠬ'
+
+// 4) 自动修复无效/被忽略的 FVS 为标准最少 FVS 编码
+let repaired = minimize_unicode_fvs("ᠲ\u{180B}ᠣ").unwrap();
+assert_eq!(repaired[0].unicode, "ᠲᠣ\u{180C}");
+```
+
+#### 4. JavaScript / WebAssembly 下载与使用（GitHub Releases）
+
+每个版本的 [GitHub Releases](https://github.com/Satsrag/menk-to-utn57/releases) 页面均提供可直接下载的 JS/WASM 产物：
+
+- **`menk_to_utn57.standalone.js`**（含 `.d.ts`）：单文件内联 WASM 的 ES Module，无需额外部署 `.wasm` 文件，下载即用。
+- **`menk-to-utn57-js-v<version>.zip`**：标准 `wasm-bindgen` 分离式包（`menk_to_utn57.js` + `menk_to_utn57_bg.wasm` + `.d.ts`）。
+
+```js
+// 单文件内联版（浏览器、Node.js、Deno、Bun 均可直接导入）
+import init, {
+  infer_standard_latin,
+  resolve_menk_to_unicode,
+  minimize_unicode_fvs,
+} from "./menk_to_utn57.standalone.js";
+
+await init(); // Node/Deno/Bun/Worker 中可省略；浏览器主线程推荐调用
+
+const menkRes = JSON.parse(resolve_menk_to_unicode("\uE2C1\uE26C\uE281\uE2B6\uE26A"));
+console.log(menkRes.solutions[0].unicode); // "ᠪᠠᠢᠨ᠎ᠠ"
+
+const uniRes = JSON.parse(minimize_unicode_fvs("ᠪᠠᠢ\u180Cᠨ\u180B\u202Fᠠ\u180C"));
+console.log(uniRes.solutions[0].unicode); // "ᠪᠠᠢᠨ᠎ᠠ"
 ```
 
 ## License / 许可证

@@ -1,6 +1,6 @@
 import init, {
   infer_standard_latin,
-  minimize_unicode_fvs_json,
+  minimize_unicode_fvs,
   resolve_menk_to_unicode,
 } from "./pkg/menk_to_utn57.js";
 
@@ -882,7 +882,7 @@ function syncAndSolve() {
     const latinArg = trimmedLatin === "" ? undefined : trimmedLatin;
     rawJson = resolve_menk_to_unicode(wordText, latinArg, state.useKha);
   } else {
-    rawJson = minimize_unicode_fvs_json(wordText);
+    rawJson = minimize_unicode_fvs(wordText);
   }
 
   const payload = JSON.parse(rawJson);
