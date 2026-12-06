@@ -387,9 +387,10 @@ fn resolve_target_shape_and_letters(
 ///   written-unit split produced by [`mongol_norm::Shaper::shape_detailed`] on `word` (never
 ///   switching to a different letter-boundary decomposition).
 /// - Strips redundant (and invalid/ignored) `FVS` characters and returns **all** minimal-FVS
-///   [`Solution`]s that reproduce that exact per-letter shape (including rare multi-solution ties
-///   at the same minimum `fvs_count`, such as `"ᠬ\u{180D}ᠣ"` / `"ᠬᠣ\u{180C}"` or
-///   `"ᠠᠨ\u{180C}\u{180E}ᠠ"` / `"ᠠᠨ\u{180E}ᠠ\u{180C}"`).
+///   [`Solution`]s that reproduce that exact per-letter shape. When multiple placements tie at the
+///   same minimum `fvs_count`, placements whose `FVS` directly changes its own letter are ordered
+///   before side-effect-only placements (e.g. `["ᠬᠣ\u{180C}", "ᠬ\u{180D}ᠣ"]`,
+///   `["ᠠᠨ\u{180C}\u{180E}ᠠ", "ᠠᠨ\u{180E}ᠠ\u{180C}"]`, `["ᠪᠦ\u{180B}ᠦ", "ᠪᠦᠦ\u{180D}"]`).
 /// - Accepts single words only (one contiguous stem plus optional trailing/standalone Chachlag
 ///   `MVS`/`NNBSP` + `'ᠠ'`/`'ᠡ'`, normalized to `U+180E`); words containing `ZWJ`, `ZWNJ`,
 ///   `Nirugu`, mid-word `MVS`, or suffix `MVS` return [`ResolveError::ShapeMismatch`].
@@ -398,8 +399,9 @@ fn resolve_target_shape_and_letters(
 ///
 /// 对标准国际编码（Unicode）蒙古文单词最小化 `FVS`：在严格保持原词基础字母顺序（`U+1820..=U+1842`）与
 /// 原词逐字母 UTN #57 字形切分（[`mongol_norm::Shaper::shape_detailed`]）不变的前提下，去除冗余（或无效）`FVS`，
-/// 返回该固定切分路径下的**全部**最少 FVS [`Solution`]（包含同一最小 `fvs_count` 下的多解，例如
-/// `"ᠬ\u{180D}ᠣ"` / `"ᠬᠣ\u{180C}"` 或 `"ᠠᠨ\u{180C}\u{180E}ᠠ"` / `"ᠠᠨ\u{180E}ᠠ\u{180C}"`）：
+/// 返回该固定切分路径下的**全部**最少 FVS [`Solution`]；若同一最小 `fvs_count` 存在多个放置位置，全部保留并将
+/// 直接改变本字母字形的解排在仅靠跨字母副作用生效的解之前（如 `["ᠬᠣ\u{180C}", "ᠬ\u{180D}ᠣ"]`、
+/// `["ᠠᠨ\u{180C}\u{180E}ᠠ", "ᠠᠨ\u{180E}ᠠ\u{180C}"]`、`["ᠪᠦ\u{180B}ᠦ", "ᠪᠦᠦ\u{180D}"]`）：
 /// - 仅支持单词（一段连续词干 + 可选词尾或独立分写 `Chachlag` `MVS`/`NNBSP` + `'ᠠ'`/`'ᠡ'`，统一输出 `U+180E`）；
 ///   含 `ZWJ`、`ZWNJ`、`Nirugu`、词中 `MVS` 或格助词 `MVS` 时返回 [`ResolveError::ShapeMismatch`]；
 /// - 含非蒙古文字符时返回 [`ResolveError::TargetNormalization`]；含 `U+1820..=U+1842` 之外的其他蒙古文区块字母时返回 [`ResolveError::InvalidLetter`]。
@@ -1070,6 +1072,41 @@ impl<'a> FvsMinimizer<'a> {
         }
     }
 
+    /// Count how many retained FVS in `slots` have no direct effect on their own letter:
+    /// removing that single FVS leaves its own letter's `written` unchanged and only alters
+    /// another letter via a cross-letter GB rule (e.g. `h + FVS3 + o` altering `o` instead of `h`).
+    ///
+    /// 统计 `slots` 中仅靠跨字母副作用生效的 FVS 数量：若去掉某个字母上的 FVS 后，
+    /// 该字母自身的 `written` 完全不变（只改变了其它字母），则视为非直接（副作用）FVS。
+    fn count_side_effect_fvs(&self, slots: &[LetterSlot]) -> usize {
+        let mut scratch = slots.to_vec();
+        let mut side_effects = 0usize;
+        for (slot_idx, slot) in slots.iter().enumerate() {
+            let Some(orig_fvs) = slot.kept_fvs else {
+                continue;
+            };
+            scratch[slot_idx].kept_fvs = None;
+            let without = render_slots(&scratch, self.has_chachlag);
+            scratch[slot_idx].kept_fvs = Some(orig_fvs);
+
+            let own_unchanged = self
+                .shaper
+                .shape_detailed(&without)
+                .ok()
+                .and_then(|details| {
+                    details
+                        .into_iter()
+                        .filter(|tok| tok.alias.is_some())
+                        .nth(slot_idx)
+                })
+                .is_some_and(|tok| tok.written == self.expected_written[slot_idx]);
+            if own_unchanged {
+                side_effects += 1;
+            }
+        }
+        side_effects
+    }
+
     fn solve(mut self) -> Vec<Solution> {
         if self.fvs_indices.is_empty() {
             let full = std::mem::take(&mut self.full);
@@ -1087,11 +1124,17 @@ impl<'a> FvsMinimizer<'a> {
 
         // 2. Bounded-budget exact minimum-cardinality subset search (`k = 1, 2, ...`),
         //    collecting every valid minimal-FVS placement at the smallest matching `k`.
-        // 2. 在校验预算内按子集大小 `k = 1, 2, ...` 递增做精确最少 FVS 搜索，收集最小 `k` 下的全部等价解。
+        //    When multiple placements tie at the same minimum `k`, stable-sort so direct FVS
+        //    placements (changing their own letter) come before side-effect-only placements.
+        // 2. 在校验预算内按子集大小 `k = 1, 2, ...` 递增做精确最少 FVS 搜索，收集最小 `k` 下的全部等价解；
+        //    若存在多解，稳定排序使直接改变本字母字形的写法排在仅靠跨字母副作用生效的写法之前。
         for k in 1..total {
             let mut found = Vec::new();
             let outcome = self.collect_with_k_fvs(0, k, &mut found);
             if !found.is_empty() {
+                if found.len() > 1 {
+                    found.sort_by_cached_key(|(_, slots)| self.count_side_effect_fvs(slots));
+                }
                 let mut solutions = Vec::with_capacity(found.len());
                 let last_idx = found.len() - 1;
                 for (i, (unicode, slots)) in found.into_iter().enumerate() {
